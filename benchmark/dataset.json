@@ -1,0 +1,352 @@
+[
+  {
+    "id": "BENCH-01",
+    "category": "Science & Astronomy",
+    "claim": "The Earth revolves around the Sun.",
+    "expected_assessment": "SUPPORTED",
+    "expected_decision": "INSERT"
+  },
+  {
+    "id": "BENCH-02",
+    "category": "Science & Astronomy",
+    "claim": "The Moon revolves around the Earth.",
+    "expected_assessment": "SUPPORTED",
+    "expected_decision": "INSERT"
+  },
+  {
+    "id": "BENCH-03",
+    "category": "Science & Astronomy",
+    "claim": "The Earth does not revolve around the Sun.",
+    "expected_assessment": "CONTRADICTING",
+    "expected_decision": "DISCARD"
+  },
+  {
+    "id": "BENCH-04",
+    "category": "Physics",
+    "claim": "Light travels faster than sound in a vacuum.",
+    "expected_assessment": "SUPPORTED",
+    "expected_decision": "INSERT"
+  },
+  {
+    "id": "BENCH-05",
+    "category": "Physics",
+    "claim": "Sound travels faster than light in a vacuum.",
+    "expected_assessment": "CONTRADICTING",
+    "expected_decision": "DISCARD"
+  },
+  {
+    "id": "BENCH-06",
+    "category": "Indian Space Exploration",
+    "claim": "ISRO launched Chandrayaan-3 on July 14, 2023.",
+    "expected_assessment": "SUPPORTED",
+    "expected_decision": "INSERT"
+  },
+  {
+    "id": "BENCH-07",
+    "category": "Indian Space Exploration",
+    "claim": "Chandrayaan-3 achieved a successful soft landing on the lunar South Pole on August 23, 2023.",
+    "expected_assessment": "SUPPORTED",
+    "expected_decision": "INSERT"
+  },
+  {
+    "id": "BENCH-08",
+    "category": "Indian Space Exploration",
+    "claim": "ISRO failed to land Chandrayaan-3 on the Moon.",
+    "expected_assessment": "CONTRADICTING",
+    "expected_decision": "DISCARD"
+  },
+  {
+    "id": "BENCH-09",
+    "category": "Indian History & Polity",
+    "claim": "India gained independence from British rule on August 15, 1947.",
+    "expected_assessment": "SUPPORTED",
+    "expected_decision": "INSERT"
+  },
+  {
+    "id": "BENCH-10",
+    "category": "Indian History & Polity",
+    "claim": "The Constitution of India came into effect on January 26, 1950.",
+    "expected_assessment": "SUPPORTED",
+    "expected_decision": "INSERT"
+  },
+  {
+    "id": "BENCH-11",
+    "category": "Indian History & Polity",
+    "claim": "Dr. B.R. Ambedkar was the Chairman of the Drafting Committee of the Indian Constitution.",
+    "expected_assessment": "SUPPORTED",
+    "expected_decision": "INSERT"
+  },
+  {
+    "id": "BENCH-12",
+    "category": "Indian Geography",
+    "claim": "New Delhi is the capital city of India.",
+    "expected_assessment": "SUPPORTED",
+    "expected_decision": "INSERT"
+  },
+  {
+    "id": "BENCH-13",
+    "category": "Indian Geography",
+    "claim": "Mumbai is the official political capital of India.",
+    "expected_assessment": "CONTRADICTING",
+    "expected_decision": "DISCARD"
+  },
+  {
+    "id": "BENCH-14",
+    "category": "Indian Geography",
+    "claim": "The Ganga is the longest river flowing entirely within India.",
+    "expected_assessment": "SUPPORTED",
+    "expected_decision": "INSERT"
+  },
+  {
+    "id": "BENCH-15",
+    "category": "Biology & Health",
+    "claim": "The human heart pumps blood throughout the circulatory system.",
+    "expected_assessment": "SUPPORTED",
+    "expected_decision": "INSERT"
+  },
+  {
+    "id": "BENCH-16",
+    "category": "Biology & Health",
+    "claim": "Water has the chemical formula H2O.",
+    "expected_assessment": "SUPPORTED",
+    "expected_decision": "INSERT"
+  },
+  {
+    "id": "BENCH-17",
+    "category": "Biology & Health",
+    "claim": "Water is composed of two hydrogen atoms and two oxygen atoms.",
+    "expected_assessment": "CONTRADICTING",
+    "expected_decision": "DISCARD"
+  },
+  {
+    "id": "BENCH-18",
+    "category": "Misconceptions & Hoaxes",
+    "claim": "The Great Wall of China is visible from space with the naked eye.",
+    "expected_assessment": "CONTRADICTING",
+    "expected_decision": "DISCARD"
+  },
+  {
+    "id": "BENCH-19",
+    "category": "Misconceptions & Hoaxes",
+    "claim": "Humans only use 10 percent of their brain.",
+    "expected_assessment": "CONTRADICTING",
+    "expected_decision": "DISCARD"
+  },
+  {
+    "id": "BENCH-20",
+    "category": "World Geography",
+    "claim": "Mount Everest is the highest mountain peak above sea level on Earth.",
+    "expected_assessment": "SUPPORTED",
+    "expected_decision": "INSERT"
+  },
+  {
+    "id": "BENCH-21",
+    "category": "World Geography",
+    "claim": "The Pacific Ocean is the largest and deepest ocean on Earth.",
+    "expected_assessment": "SUPPORTED",
+    "expected_decision": "INSERT"
+  },
+  {
+    "id": "BENCH-22",
+    "category": "World Geography",
+    "claim": "The Atlantic Ocean is the largest ocean on Earth.",
+    "expected_assessment": "CONTRADICTING",
+    "expected_decision": "DISCARD"
+  },
+  {
+    "id": "BENCH-23",
+    "category": "Sports",
+    "claim": "India won the ICC Men's T20 World Cup in June 2024.",
+    "expected_assessment": "SUPPORTED",
+    "expected_decision": "INSERT"
+  },
+  {
+    "id": "BENCH-24",
+    "category": "Sports",
+    "claim": "South Africa defeated India in the 2024 ICC T20 World Cup final.",
+    "expected_assessment": "CONTRADICTING",
+    "expected_decision": "DISCARD"
+  },
+  {
+    "id": "BENCH-25",
+    "category": "Sports",
+    "claim": "Argentina won the FIFA World Cup in Qatar in December 2022.",
+    "expected_assessment": "SUPPORTED",
+    "expected_decision": "INSERT"
+  },
+  {
+    "id": "BENCH-26",
+    "category": "Technology & AI",
+    "claim": "Google announced the Gemini AI model family in December 2023.",
+    "expected_assessment": "SUPPORTED",
+    "expected_decision": "INSERT"
+  },
+  {
+    "id": "BENCH-27",
+    "category": "Technology & AI",
+    "claim": "Python was created by Guido van Rossum and first released in 1991.",
+    "expected_assessment": "SUPPORTED",
+    "expected_decision": "INSERT"
+  },
+  {
+    "id": "BENCH-28",
+    "category": "Chemistry",
+    "claim": "Gold has the chemical symbol Au.",
+    "expected_assessment": "SUPPORTED",
+    "expected_decision": "INSERT"
+  },
+  {
+    "id": "BENCH-29",
+    "category": "Chemistry",
+    "claim": "Diamond is an allotrope of carbon.",
+    "expected_assessment": "SUPPORTED",
+    "expected_decision": "INSERT"
+  },
+  {
+    "id": "BENCH-30",
+    "category": "Chemistry",
+    "claim": "Diamond is composed primarily of silicon dioxide.",
+    "expected_assessment": "CONTRADICTING",
+    "expected_decision": "DISCARD"
+  },
+  {
+    "id": "BENCH-31",
+    "category": "Indian Symbols",
+    "claim": "The Bengal Tiger is the national animal of India.",
+    "expected_assessment": "SUPPORTED",
+    "expected_decision": "INSERT"
+  },
+  {
+    "id": "BENCH-32",
+    "category": "Indian Symbols",
+    "claim": "The Indian Peacock is the national bird of India.",
+    "expected_assessment": "SUPPORTED",
+    "expected_decision": "INSERT"
+  },
+  {
+    "id": "BENCH-33",
+    "category": "Indian Symbols",
+    "claim": "The Lion is the official national animal of India.",
+    "expected_assessment": "CONTRADICTING",
+    "expected_decision": "DISCARD"
+  },
+  {
+    "id": "BENCH-34",
+    "category": "Astronomy",
+    "claim": "Jupiter is the largest planet in our Solar System.",
+    "expected_assessment": "SUPPORTED",
+    "expected_decision": "INSERT"
+  },
+  {
+    "id": "BENCH-35",
+    "category": "Astronomy",
+    "claim": "Mars is the largest planet in our Solar System.",
+    "expected_assessment": "CONTRADICTING",
+    "expected_decision": "DISCARD"
+  },
+  {
+    "id": "BENCH-36",
+    "category": "Astronomy",
+    "claim": "Mars is known as the Red Planet due to iron oxide on its surface.",
+    "expected_assessment": "SUPPORTED",
+    "expected_decision": "INSERT"
+  },
+  {
+    "id": "BENCH-37",
+    "category": "World History",
+    "claim": "World War II in Europe ended in May 1945.",
+    "expected_assessment": "SUPPORTED",
+    "expected_decision": "INSERT"
+  },
+  {
+    "id": "BENCH-38",
+    "category": "World History",
+    "claim": "The United Nations was established in October 1945.",
+    "expected_assessment": "SUPPORTED",
+    "expected_decision": "INSERT"
+  },
+  {
+    "id": "BENCH-39",
+    "category": "World History",
+    "claim": "The United Nations was founded in the year 1850.",
+    "expected_assessment": "CONTRADICTING",
+    "expected_decision": "DISCARD"
+  },
+  {
+    "id": "BENCH-40",
+    "category": "Indian Infrastructure",
+    "claim": "The Statue of Unity in Gujarat is the world's tallest statue.",
+    "expected_assessment": "SUPPORTED",
+    "expected_decision": "INSERT"
+  },
+  {
+    "id": "BENCH-41",
+    "category": "Indian Infrastructure",
+    "claim": "The Statue of Unity is located in Mumbai, Maharashtra.",
+    "expected_assessment": "CONTRADICTING",
+    "expected_decision": "DISCARD"
+  },
+  {
+    "id": "BENCH-42",
+    "category": "Environment & Earth Science",
+    "claim": "Photosynthesis is the process by which green plants convert sunlight into chemical energy.",
+    "expected_assessment": "SUPPORTED",
+    "expected_decision": "INSERT"
+  },
+  {
+    "id": "BENCH-43",
+    "category": "Environment & Earth Science",
+    "claim": "Plants absorb oxygen and release carbon dioxide during photosynthesis.",
+    "expected_assessment": "CONTRADICTING",
+    "expected_decision": "DISCARD"
+  },
+  {
+    "id": "BENCH-44",
+    "category": "Indian Institutions",
+    "claim": "The Reserve Bank of India is the central banking institution of India.",
+    "expected_assessment": "SUPPORTED",
+    "expected_decision": "INSERT"
+  },
+  {
+    "id": "BENCH-45",
+    "category": "Indian Institutions",
+    "claim": "The Supreme Court of India is located in New Delhi.",
+    "expected_assessment": "SUPPORTED",
+    "expected_decision": "INSERT"
+  },
+  {
+    "id": "BENCH-46",
+    "category": "Fictional / Unsupported",
+    "claim": "Aliens constructed the Giza Pyramids using anti-gravity lasers.",
+    "expected_assessment": "UNSUPPORTED",
+    "expected_decision": "DISCARD"
+  },
+  {
+    "id": "BENCH-47",
+    "category": "Fictional / Unsupported",
+    "claim": "A secret civilization lives in the center of the hollow Earth.",
+    "expected_assessment": "UNSUPPORTED",
+    "expected_decision": "DISCARD"
+  },
+  {
+    "id": "BENCH-48",
+    "category": "Physics",
+    "claim": "Absolute zero is equal to 0 Kelvin or minus 273.15 degrees Celsius.",
+    "expected_assessment": "SUPPORTED",
+    "expected_decision": "INSERT"
+  },
+  {
+    "id": "BENCH-49",
+    "category": "Literature & Arts",
+    "claim": "Rabindranath Tagore won the Nobel Prize in Literature in 1913.",
+    "expected_assessment": "SUPPORTED",
+    "expected_decision": "INSERT"
+  },
+  {
+    "id": "BENCH-50",
+    "category": "Literature & Arts",
+    "claim": "Rabindranath Tagore composed the national anthem of India, Jana Gana Mana.",
+    "expected_assessment": "SUPPORTED",
+    "expected_decision": "INSERT"
+  }
+]
