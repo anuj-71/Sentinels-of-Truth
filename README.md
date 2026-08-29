@@ -1,158 +1,105 @@
 # Sentinels of Truth
 
-An Autonomous Multi-Agent Fact-Checking & Knowledge-Base System designed for an Indian news agency, powered by **LangGraph**, **Google Gemini**, **Tavily Search API**, and **SQLite**.
+Fact-checking system for Indian news agencies. Takes a claim, investigates it against live web sources, and decides whether to store, discard, or flag it for human review.
+
+Built with LangGraph, Google Gemini, Tavily Search API, and SQLite.
 
 ---
 
-## Overview
+## How It Works
 
-**Sentinels of Truth** ingests unverified news claims, autonomously investigates them through real-time web retrieval and LLM-driven evidence synthesis, and manages a persistent **Ground Truth Knowledge Base**.
+Two agents handle the pipeline:
 
-The system features two specialized agents orchestrated by LangGraph:
-- **Agent Alpha — The Investigator (Scout)**: Decomposes claims, formulates search queries, retrieves external evidence via Tavily/Exa, and performs stance classification (`SUPPORTING`, `CONTRADICTING`, `NEUTRAL`, `UNSUPPORTED`). Alpha has strict read-only access (no database write permission).
-- **Agent Beta — The Archivist (Librarian)**: Compares verified claims with existing Ground Truth facts in SQLite and makes one of three archival decisions:
-  - **`INSERT`**: Novel, non-redundant, verified fact admitted to Ground Truth.
-  - **`DISCARD`**: Redundant (duplicate fact already exists) or unverified/false claim.
-  - **`FLAG`**: Contradicts an existing verified fact in Ground Truth $\rightarrow$ queued into the **Human Review & Conflict Resolution System**.
+**Agent Alpha (Scout)** gets the raw claim. It breaks it down into searchable parts — subject, action, time reference — then pulls live results via Tavily. Gemini reads the evidence and returns a structured verdict: `SUPPORTING`, `CONTRADICTING`, `NEUTRAL`, or `UNSUPPORTED`. Alpha has no write access to the database.
 
----
+**Agent Beta (Archivist)** takes Alpha's report and queries the SQLite ground truth store. It checks for duplicates, contradictions, and novel facts, then makes one of three calls:
+- `INSERT` — verified, non-duplicate fact goes into the knowledge base
+- `DISCARD` — redundant or false claim, dropped
+- `FLAG` — contradicts an existing record, queued for a human editor to resolve
 
-## Architecture Flow
-
-```text
-                     RAW CLAIM (User / News Feed)
-                                  │
-                                  ▼
- ┌─────────────────────────────────────────────────────────────────┐
- │                   LANGGRAPH STATE ORCHESTRATOR                  │
- │                                                                 │
- │   State: { claim_id, claim, subject, assessment, search_results,│
- │            verification_report, confidence, database_matches,   │
- │            contradictions, decision, history }                  │
- └────────────────────────────────┬────────────────────────────────┘
-                                  │
-                                  ▼
- ┌─────────────────────────────────────────────────────────────────┐
- │                      AGENT ALPHA (Scout)                        │
- │  1. Decompose claim into subject, predicate, temporal markers   │
- │  2. Execute targeted web searches (Tavily Search API)           │
- │  3. LLM Stance Classification & quote extraction                │
- │  4. Formulate structured Verification Report + Confidence Score │
- └────────────────────────────────┬────────────────────────────────┘
-                                  │
-                         VERIFICATION REPORT
-                                  │
-                                  ▼
- ┌─────────────────────────────────────────────────────────────────┐
- │                    AGENT BETA (Archivist)                       │
- │  1. Query SQLite Ground Truth database for subject matches      │
- │  2. LLM Semantic Comparison & Contradiction Detection           │
- │  3. Execute Archival Gate:                                      │
- │     • NOVEL & VERIFIED       ──► INSERT into Ground Truth       │
- │     • REDUNDANT / FALSE      ──► DISCARD                        │
- │     • CONTRADICTS EXISTING   ──► FLAG for Human Review          │
- └────────────────────────────────┬────────────────────────────────┘
-                                  │
-         ┌────────────────────────┼────────────────────────┐
-         ▼                        ▼                        ▼
-     [ INSERT ]              [ DISCARD ]               [ FLAG ]
-  (Stored in SQLite)    (No duplicate records)   (Human Review Queue)
+```
+RAW CLAIM
+    │
+    ▼
+LANGGRAPH ORCHESTRATOR
+    │
+    ▼
+AGENT ALPHA (Scout)
+  • Decompose claim
+  • Tavily web search
+  • Gemini stance classification
+  • Structured verification report
+    │
+    ▼
+AGENT BETA (Archivist)
+  • Query SQLite ground truth
+  • Semantic contradiction check
+  • Archival decision
+    │
+    ├──► INSERT (stored)
+    ├──► DISCARD (dropped)
+    └──► FLAG (human review queue)
 ```
 
 ---
 
-## Key Features
+## Setup
 
-1. **Multi-Agent Separation of Concerns**: Strict architectural separation between research (Alpha) and database gatekeeping (Beta).
-2. **LLM-Powered Reasoning (Gemini 1.5/2.5 Flash)**: Low-temperature structured JSON extraction for high fact-checking accuracy.
-3. **Real-time Live Evidence Retrieval**: Powered by Tavily Search API with source credibility weighting.
-4. **Human-in-the-Loop Conflict Resolution**: Web interface and API endpoints (`/api/flagged` and `/api/flagged/{id}/resolve`) to review and resolve contradictory claims.
-5. **Quantitative Benchmark Suite (`benchmark/`)**: Automated evaluation script measuring Verification Accuracy, Precision, Recall, F1-Score, and Latency across 50+ Ground Truth test cases.
-6. **Command Center Frontend**: Sleek dark-mode dashboard with real-time agent workflow visualizer, live Knowledge Base table, and Human Review inspector.
+**Requirements**: Python 3.10+, Tavily API key, Google Gemini API key (free from [Google AI Studio](https://aistudio.google.com/))
 
----
-
-## Getting Started
-
-### 1. Prerequisites
-- Python 3.10+
-- Tavily Search API Key (for live web search)
-- Google Gemini API Key (free from [Google AI Studio](https://aistudio.google.com/))
-
-### 2. Installation & Setup
 ```bash
-# Clone the repository
-git clone https://github.com/username/sentinels-of-truth.git
-cd sentinels-of-truth
+git clone https://github.com/anuj-71/Sentinels-of-Truth.git
+cd Sentinels-of-Truth
 
-# Create virtual environment
 python -m venv venv
-.\venv\Scripts\activate       # On Windows
-source venv/bin/activate       # On Linux/macOS
+source venv/bin/activate        # Linux/macOS
+.\venv\Scripts\activate         # Windows
 
-# Install dependencies
 pip install -r requirements.txt
 ```
 
-### 3. Environment Configuration
-Create a `.env` file (copy from `.env.example`):
+Copy `.env.example` to `.env` and fill in your keys:
+
 ```env
-# Search API Key
-TAVILY_API_KEY=your_tavily_api_key_here
-
-# Google Gemini LLM API Key
-GEMINI_API_KEY=your_gemini_api_key_here
+TAVILY_API_KEY=your_key_here
+GEMINI_API_KEY=your_key_here
 GEMINI_MODEL=gemini-2.5-flash
-
-# SQLite Database
 DATABASE_URL=sqlite:///./ground_truth.db
 ```
 
-### 4. Running the Web Application
+Start the server:
+
 ```bash
 python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
-Open your browser at `http://127.0.0.1:8000`.
+
+Open `http://127.0.0.1:8000`.
 
 ---
 
-## Running the Automated Test Suite
+## API
 
-The project includes unit tests, integration tests, and workflow tests with 100% offline fallback compatibility:
+| Method | Endpoint | What it does |
+|--------|----------|--------------|
+| `GET` | `/api/health` | Health check |
+| `POST` | `/api/verify` | Submit a claim to the pipeline |
+| `GET` | `/api/ground-truth` | All stored verified facts |
+| `GET` | `/api/flagged` | Claims pending human review |
+| `POST` | `/api/flagged/{id}/resolve` | Resolve a flagged claim (`OVERWRITE_GROUND_TRUTH` / `KEEP_ORIGINAL` / `DISCARD`) |
+
+---
+
+## Tests and Benchmark
 
 ```bash
-# Run all pytest suites
+# Unit + integration tests
 pytest
-```
 
----
-
-## Running the Quantitative Benchmark
-
-To evaluate the system's accuracy, precision, recall, and decision distribution across the 50-item benchmark dataset:
-
-```bash
+# Benchmark across 50 test claims
 python -m benchmark.evaluate
 ```
 
-This generates:
-- `benchmark/results.csv` (Raw per-claim test logs)
-- `benchmark/results.md` (Formatted Markdown report with Accuracy, F1, and Confusion Matrix)
+Benchmark output lands in `benchmark/results.csv` and `benchmark/results.md`.
 
 ---
 
-## API Reference
-
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/api/health` | Service health check |
-| `POST` | `/api/verify` | Submit an unverified claim to the LangGraph pipeline |
-| `GET` | `/api/ground-truth` | Retrieve all verified records stored in Ground Truth |
-| `GET` | `/api/flagged` | Retrieve all claims pending human review |
-| `POST` | `/api/flagged/{id}/resolve` | Human editor resolution (`OVERWRITE_GROUND_TRUTH`, `KEEP_ORIGINAL`, `DISCARD`) |
-
----
-
-## Submission Artifacts
-- **Project Report**: Comprehensive research assessment report available in [REPORT.md](file:///e:/Sentinels%20of%20Truth/Sentinels-of-Truth/REPORT.md).
-- **Benchmark Evaluation**: Dataset in `benchmark/dataset.json` and runner in `benchmark/evaluate.py`.
