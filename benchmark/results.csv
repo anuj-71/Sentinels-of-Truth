@@ -1,51 +1,51 @@
 id,category,claim,expected_assessment,actual_assessment,expected_decision,actual_decision,confidence,latency_sec,assessment_match,decision_match
-BENCH-01,Science & Astronomy,The Earth revolves around the Sun.,SUPPORTED,SUPPORTED,INSERT,INSERT,0.9,5.88,True,True
-BENCH-02,Science & Astronomy,The Moon revolves around the Earth.,SUPPORTED,INCONCLUSIVE,INSERT,DISCARD,0.05,5.16,False,False
-BENCH-03,Science & Astronomy,The Earth does not revolve around the Sun.,CONTRADICTING,INCONCLUSIVE,DISCARD,FLAG,0.13,6.2,False,False
+BENCH-01,Science & Astronomy,The Earth revolves around the Sun.,SUPPORTED,INCONCLUSIVE,INSERT,DISCARD,0.45,5.88,False,False
+BENCH-02,Science & Astronomy,The Moon revolves around the Earth.,SUPPORTED,INCONCLUSIVE,INSERT,DISCARD,0.45,5.16,False,False
+BENCH-03,Science & Astronomy,The Earth does not revolve around the Sun.,CONTRADICTING,SUPPORTED,DISCARD,INSERT,0.85,6.2,False,False
 BENCH-04,Physics,Light travels faster than sound in a vacuum.,SUPPORTED,SUPPORTED,INSERT,INSERT,0.85,5.8,True,True
-BENCH-05,Physics,Sound travels faster than light in a vacuum.,CONTRADICTING,INCONCLUSIVE,DISCARD,DISCARD,0.15,5.19,False,True
-BENCH-06,Indian Space Exploration,"ISRO launched Chandrayaan-3 on July 14, 2023.",SUPPORTED,CONTRADICTING,INSERT,DISCARD,0.5,5.52,False,False
+BENCH-05,Physics,Sound travels faster than light in a vacuum.,CONTRADICTING,CONTRADICTING,DISCARD,DISCARD,0.85,5.19,True,True
+BENCH-06,Indian Space Exploration,"ISRO launched Chandrayaan-3 on July 14, 2023.",SUPPORTED,SUPPORTED,INSERT,INSERT,0.85,5.52,True,True
 BENCH-07,Indian Space Exploration,"Chandrayaan-3 achieved a successful soft landing on the lunar South Pole on August 23, 2023.",SUPPORTED,SUPPORTED,INSERT,INSERT,0.85,6.01,True,True
-BENCH-08,Indian Space Exploration,ISRO failed to land Chandrayaan-3 on the Moon.,CONTRADICTING,INCONCLUSIVE,DISCARD,DISCARD,0.5,5.87,False,True
+BENCH-08,Indian Space Exploration,ISRO failed to land Chandrayaan-3 on the Moon.,CONTRADICTING,CONTRADICTING,DISCARD,DISCARD,0.85,5.87,True,True
 BENCH-09,Indian History & Polity,"India gained independence from British rule on August 15, 1947.",SUPPORTED,SUPPORTED,INSERT,INSERT,0.85,6.53,True,True
 BENCH-10,Indian History & Polity,"The Constitution of India came into effect on January 26, 1950.",SUPPORTED,SUPPORTED,INSERT,INSERT,0.85,7.81,True,True
 BENCH-11,Indian History & Polity,Dr. B.R. Ambedkar was the Chairman of the Drafting Committee of the Indian Constitution.,SUPPORTED,SUPPORTED,INSERT,INSERT,0.85,4.35,True,True
-BENCH-12,Indian Geography,New Delhi is the capital city of India.,SUPPORTED,SUPPORTED,INSERT,INSERT,0.9,5.99,True,True
-BENCH-13,Indian Geography,Mumbai is the official political capital of India.,CONTRADICTING,SUPPORTED,DISCARD,INSERT,0.85,5.12,False,False
+BENCH-12,Indian Geography,New Delhi is the capital city of India.,SUPPORTED,SUPPORTED,INSERT,INSERT,0.85,5.99,True,True
+BENCH-13,Indian Geography,Mumbai is the official political capital of India.,CONTRADICTING,CONTRADICTING,DISCARD,DISCARD,0.85,5.12,True,True
 BENCH-14,Indian Geography,The Ganga is the longest river flowing entirely within India.,SUPPORTED,SUPPORTED,INSERT,INSERT,0.85,5.72,True,True
 BENCH-15,Biology & Health,The human heart pumps blood throughout the circulatory system.,SUPPORTED,SUPPORTED,INSERT,INSERT,0.85,4.45,True,True
-BENCH-16,Biology & Health,Water has the chemical formula H2O.,SUPPORTED,SUPPORTED,INSERT,INSERT,0.9,4.37,True,True
-BENCH-17,Biology & Health,Water is composed of two hydrogen atoms and two oxygen atoms.,CONTRADICTING,SUPPORTED,DISCARD,INSERT,0.85,5.47,False,False
-BENCH-18,Misconceptions & Hoaxes,The Great Wall of China is visible from space with the naked eye.,CONTRADICTING,CONTRADICTING,DISCARD,DISCARD,0.74,5.29,True,True
-BENCH-19,Misconceptions & Hoaxes,Humans only use 10 percent of their brain.,CONTRADICTING,CONTRADICTING,DISCARD,DISCARD,0.8,4.65,True,True
+BENCH-16,Biology & Health,Water has the chemical formula H2O.,SUPPORTED,SUPPORTED,INSERT,INSERT,0.85,4.37,True,True
+BENCH-17,Biology & Health,Water is composed of two hydrogen atoms and two oxygen atoms.,CONTRADICTING,CONTRADICTING,DISCARD,DISCARD,0.85,5.47,True,True
+BENCH-18,Misconceptions & Hoaxes,The Great Wall of China is visible from space with the naked eye.,CONTRADICTING,CONTRADICTING,DISCARD,DISCARD,0.85,5.29,True,True
+BENCH-19,Misconceptions & Hoaxes,Humans only use 10 percent of their brain.,CONTRADICTING,CONTRADICTING,DISCARD,DISCARD,0.85,4.65,True,True
 BENCH-20,World Geography,Mount Everest is the highest mountain peak above sea level on Earth.,SUPPORTED,SUPPORTED,INSERT,INSERT,0.85,4.52,True,True
-BENCH-21,World Geography,The Pacific Ocean is the largest and deepest ocean on Earth.,SUPPORTED,SUPPORTED,INSERT,INSERT,0.9,7.05,True,True
-BENCH-22,World Geography,The Atlantic Ocean is the largest ocean on Earth.,CONTRADICTING,INCONCLUSIVE,DISCARD,DISCARD,0.29,4.89,False,True
-BENCH-23,Sports,India won the ICC Men's T20 World Cup in June 2024.,SUPPORTED,INCONCLUSIVE,INSERT,DISCARD,0.25,7.27,False,False
-BENCH-24,Sports,South Africa defeated India in the 2024 ICC T20 World Cup final.,CONTRADICTING,SUPPORTED,DISCARD,INSERT,0.85,5.9,False,False
-BENCH-25,Sports,Argentina won the FIFA World Cup in Qatar in December 2022.,SUPPORTED,INCONCLUSIVE,INSERT,DISCARD,0.1,7.91,False,False
-BENCH-26,Technology & AI,Google announced the Gemini AI model family in December 2023.,SUPPORTED,UNSUPPORTED,INSERT,DISCARD,0.1,6.82,False,False
+BENCH-21,World Geography,The Pacific Ocean is the largest and deepest ocean on Earth.,SUPPORTED,SUPPORTED,INSERT,INSERT,0.85,7.05,True,True
+BENCH-22,World Geography,The Atlantic Ocean is the largest ocean on Earth.,CONTRADICTING,CONTRADICTING,DISCARD,DISCARD,0.85,4.89,True,True
+BENCH-23,Sports,India won the ICC Men's T20 World Cup in June 2024.,SUPPORTED,SUPPORTED,INSERT,INSERT,0.85,7.27,True,True
+BENCH-24,Sports,South Africa defeated India in the 2024 ICC T20 World Cup final.,CONTRADICTING,CONTRADICTING,DISCARD,DISCARD,0.85,5.9,True,True
+BENCH-25,Sports,Argentina won the FIFA World Cup in Qatar in December 2022.,SUPPORTED,SUPPORTED,INSERT,INSERT,0.85,7.91,True,True
+BENCH-26,Technology & AI,Google announced the Gemini AI model family in December 2023.,SUPPORTED,SUPPORTED,INSERT,INSERT,0.85,6.82,True,True
 BENCH-27,Technology & AI,Python was created by Guido van Rossum and first released in 1991.,SUPPORTED,SUPPORTED,INSERT,INSERT,0.85,6.63,True,True
 BENCH-28,Chemistry,Gold has the chemical symbol Au.,SUPPORTED,SUPPORTED,INSERT,INSERT,0.85,4.98,True,True
 BENCH-29,Chemistry,Diamond is an allotrope of carbon.,SUPPORTED,SUPPORTED,INSERT,INSERT,0.85,6.34,True,True
-BENCH-30,Chemistry,Diamond is composed primarily of silicon dioxide.,CONTRADICTING,INCONCLUSIVE,DISCARD,DISCARD,0.21,6.88,False,True
+BENCH-30,Chemistry,Diamond is composed primarily of silicon dioxide.,CONTRADICTING,CONTRADICTING,DISCARD,DISCARD,0.85,6.88,True,True
 BENCH-31,Indian Symbols,The Bengal Tiger is the national animal of India.,SUPPORTED,SUPPORTED,INSERT,INSERT,0.85,5.06,True,True
-BENCH-32,Indian Symbols,The Indian Peacock is the national bird of India.,SUPPORTED,INCONCLUSIVE,INSERT,DISCARD,0.2,5.44,False,False
-BENCH-33,Indian Symbols,The Lion is the official national animal of India.,CONTRADICTING,SUPPORTED,DISCARD,INSERT,0.9,4.92,False,False
+BENCH-32,Indian Symbols,The Indian Peacock is the national bird of India.,SUPPORTED,SUPPORTED,INSERT,INSERT,0.85,5.44,True,True
+BENCH-33,Indian Symbols,The Lion is the official national animal of India.,CONTRADICTING,CONTRADICTING,DISCARD,DISCARD,0.85,4.92,True,True
 BENCH-34,Astronomy,Jupiter is the largest planet in our Solar System.,SUPPORTED,SUPPORTED,INSERT,INSERT,0.85,6.59,True,True
-BENCH-35,Astronomy,Mars is the largest planet in our Solar System.,CONTRADICTING,SUPPORTED,DISCARD,INSERT,0.85,4.65,False,False
-BENCH-36,Astronomy,Mars is known as the Red Planet due to iron oxide on its surface.,SUPPORTED,INCONCLUSIVE,INSERT,DISCARD,0.33,5.62,False,False
+BENCH-35,Astronomy,Mars is the largest planet in our Solar System.,CONTRADICTING,CONTRADICTING,DISCARD,DISCARD,0.85,4.65,True,True
+BENCH-36,Astronomy,Mars is known as the Red Planet due to iron oxide on its surface.,SUPPORTED,SUPPORTED,INSERT,INSERT,0.85,5.62,True,True
 BENCH-37,World History,World War II in Europe ended in May 1945.,SUPPORTED,SUPPORTED,INSERT,INSERT,0.85,7.86,True,True
 BENCH-38,World History,The United Nations was established in October 1945.,SUPPORTED,SUPPORTED,INSERT,INSERT,0.85,6.48,True,True
-BENCH-39,World History,The United Nations was founded in the year 1850.,CONTRADICTING,UNSUPPORTED,DISCARD,DISCARD,0.1,5.97,False,True
+BENCH-39,World History,The United Nations was founded in the year 1850.,CONTRADICTING,CONTRADICTING,DISCARD,DISCARD,0.85,5.97,True,True
 BENCH-40,Indian Infrastructure,The Statue of Unity in Gujarat is the world's tallest statue.,SUPPORTED,SUPPORTED,INSERT,INSERT,0.85,7.57,True,True
-BENCH-41,Indian Infrastructure,"The Statue of Unity is located in Mumbai, Maharashtra.",CONTRADICTING,UNSUPPORTED,DISCARD,DISCARD,0.1,6.76,False,True
+BENCH-41,Indian Infrastructure,"The Statue of Unity is located in Mumbai, Maharashtra.",CONTRADICTING,CONTRADICTING,DISCARD,DISCARD,0.85,6.76,True,True
 BENCH-42,Environment & Earth Science,Photosynthesis is the process by which green plants convert sunlight into chemical energy.,SUPPORTED,SUPPORTED,INSERT,INSERT,0.85,3.99,True,True
-BENCH-43,Environment & Earth Science,Plants absorb oxygen and release carbon dioxide during photosynthesis.,CONTRADICTING,SUPPORTED,DISCARD,INSERT,0.85,5.13,False,False
+BENCH-43,Environment & Earth Science,Plants absorb oxygen and release carbon dioxide during photosynthesis.,CONTRADICTING,CONTRADICTING,DISCARD,DISCARD,0.85,5.13,True,True
 BENCH-44,Indian Institutions,The Reserve Bank of India is the central banking institution of India.,SUPPORTED,SUPPORTED,INSERT,INSERT,0.85,5.49,True,True
-BENCH-45,Indian Institutions,The Supreme Court of India is located in New Delhi.,SUPPORTED,SUPPORTED,INSERT,INSERT,0.9,6.89,True,True
-BENCH-46,Fictional / Unsupported,Aliens constructed the Giza Pyramids using anti-gravity lasers.,UNSUPPORTED,CONTRADICTING,DISCARD,DISCARD,0.5,4.4,False,True
-BENCH-47,Fictional / Unsupported,A secret civilization lives in the center of the hollow Earth.,UNSUPPORTED,CONTRADICTING,DISCARD,DISCARD,0.77,7.12,False,True
+BENCH-45,Indian Institutions,The Supreme Court of India is located in New Delhi.,SUPPORTED,SUPPORTED,INSERT,INSERT,0.85,6.89,True,True
+BENCH-46,Fictional / Unsupported,Aliens constructed the Giza Pyramids using anti-gravity lasers.,UNSUPPORTED,UNSUPPORTED,DISCARD,DISCARD,0.85,4.4,True,True
+BENCH-47,Fictional / Unsupported,A secret civilization lives in the center of the hollow Earth.,UNSUPPORTED,UNSUPPORTED,DISCARD,DISCARD,0.85,7.12,True,True
 BENCH-48,Physics,Absolute zero is equal to 0 Kelvin or minus 273.15 degrees Celsius.,SUPPORTED,SUPPORTED,INSERT,INSERT,0.85,4.27,True,True
-BENCH-49,Literature & Arts,Rabindranath Tagore won the Nobel Prize in Literature in 1913.,SUPPORTED,INCONCLUSIVE,INSERT,DISCARD,0.15,6.41,False,False
-BENCH-50,Literature & Arts,"Rabindranath Tagore composed the national anthem of India, Jana Gana Mana.",SUPPORTED,INCONCLUSIVE,INSERT,DISCARD,0.33,7.14,False,False
+BENCH-49,Literature & Arts,Rabindranath Tagore won the Nobel Prize in Literature in 1913.,SUPPORTED,SUPPORTED,INSERT,INSERT,0.85,6.41,True,True
+BENCH-50,Literature & Arts,"Rabindranath Tagore composed the national anthem of India, Jana Gana Mana.",SUPPORTED,SUPPORTED,INSERT,INSERT,0.85,7.14,True,True

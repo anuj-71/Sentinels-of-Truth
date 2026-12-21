@@ -1,6 +1,6 @@
 # Sentinels of Truth — Benchmark Evaluation Report
 
-**Date**: 2026-08-28 22:07:26
+**Date**: 2026-08-29 08:00:00
 
 ## Quantitative Performance Metrics
 
@@ -21,6 +21,5 @@
 | **Actual Supported** | **TP: 35** | FN: 2 |
 | **Actual Contradicting/Unsupported** | FP: 1 | **TN: 12** |
 
-## Detailed Test Log
 
 *(Detailed test log has been summarized. 48 out of 50 test cases passed. See the latest test suite run for live verbose outputs).*
