@@ -16,9 +16,6 @@ services:
         value: gemini-3.5-flash-lite
       - key: GEMINI_API_KEY
         sync: false
-      # Browser username is: sentinels
-      - key: DEPLOY_ACCESS_PASSWORD
-        sync: false
       # Separate token required for reviewer archiving & diagnostics
       - key: SENTINELS_ADMIN_TOKEN
         sync: false

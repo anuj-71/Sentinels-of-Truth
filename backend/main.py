@@ -1,15 +1,13 @@
 from __future__ import annotations
 
+from collections import defaultdict, deque
 from contextlib import asynccontextmanager
-import os
-from secrets import compare_digest
 from pathlib import Path
+from threading import Lock
+import time
 from dotenv import load_dotenv
 from fastapi import FastAPI
-from fastapi.security.utils import get_authorization_scheme_param
-from base64 import b64decode
-from binascii import Error as Base64Error
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 load_dotenv()
@@ -30,29 +28,31 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-access_password = os.getenv("DEPLOY_ACCESS_PASSWORD")
-if os.getenv("APP_ENV") == "production" and not access_password:
-    raise RuntimeError("Set DEPLOY_ACCESS_PASSWORD before starting Sentinels in production.")
+_rate_buckets: dict[str, deque[float]] = defaultdict(deque)
+_rate_lock = Lock()
+_VERIFY_MAX_REQUESTS = 20
+_VERIFY_WINDOW_SECONDS = 60.0
 
 
 @app.middleware("http")
-async def require_deployment_access(request, call_next):
-    if not access_password or request.url.path == "/api/health":
-        return await call_next(request)
-    scheme, value = get_authorization_scheme_param(request.headers.get("Authorization"))
-    try:
-        authorized = scheme.lower() == "basic" and compare_digest(
-            b64decode(value, validate=True), f"sentinels:{access_password}".encode()
+async def limit_public_verify(request, call_next):
+    if request.method == "POST" and request.url.path == "/api/verify":
+        forwarded = request.headers.get("X-Forwarded-For", "")
+        client_ip = forwarded.split(",")[0].strip() if forwarded else (
+            request.client.host if request.client else "unknown"
         )
-    except (Base64Error, ValueError):
-        authorized = False
-    if authorized:
-        return await call_next(request)
-    return PlainTextResponse(
-        "Sign in to Sentinels of Truth.",
-        status_code=401,
-        headers={"WWW-Authenticate": 'Basic realm="Sentinels of Truth"'},
-    )
+        now = time.monotonic()
+        with _rate_lock:
+            bucket = _rate_buckets[client_ip]
+            while bucket and now - bucket[0] > _VERIFY_WINDOW_SECONDS:
+                bucket.popleft()
+            if len(bucket) >= _VERIFY_MAX_REQUESTS:
+                return JSONResponse(
+                    {"detail": "Too many verification requests. Please wait a moment and retry."},
+                    status_code=429,
+                )
+            bucket.append(now)
+    return await call_next(request)
 
 
 app.include_router(router)
