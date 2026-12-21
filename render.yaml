@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: sentinels-of-truth
+    name: sentinelproof
     runtime: python
     plan: free
     branch: main
