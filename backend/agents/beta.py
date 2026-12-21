@@ -96,6 +96,13 @@ class BetaAgent:
         self._llm = llm_client or get_llm_client()
 
     def run(self, state: InvestigationState) -> InvestigationState:
+        if not state.get("persist", True):
+            return {
+                **state,
+                "decision": "REVIEW_ONLY",
+                "decision_reason": "Public verification does not write to the reviewer database.",
+            }
+
         history: list[HistoryEntry] = list(state["history"])
         claim = state["claim"]
         claim_id = state.get("claim_id", "")

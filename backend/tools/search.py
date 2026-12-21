@@ -1,9 +1,7 @@
 from __future__ import annotations
 
-import json
 import logging
 import os
-import re
 from abc import ABC, abstractmethod
 from typing import Optional
 import httpx
@@ -56,14 +54,14 @@ class GeminiSearchTool(SearchTool):
     Requires no Tavily or Exa accounts.
     """
 
-    def __init__(self, api_key: Optional[str] = None, model: str = "gemini-2.5-flash-lite") -> None:
+    def __init__(self, api_key: Optional[str] = None, model: Optional[str] = None) -> None:
         self.api_key = api_key or os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
-        self.model = model or os.environ.get("GEMINI_MODEL", "gemini-2.5-flash-lite")
+        self.model = model or os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite")
         if not self.api_key:
             raise ValueError("GEMINI_API_KEY is missing. Please set GEMINI_API_KEY in .env.")
 
     def search(self, query: str, max_results: int = 5) -> list[SearchResult]:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent?key={self.api_key}"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
         
         # Enable Google Search Grounding tool in Gemini REST payload
         payload = {
@@ -85,63 +83,25 @@ class GeminiSearchTool(SearchTool):
 
         try:
             with httpx.Client(timeout=8.0) as client:
-                response = client.post(url, json=payload)
+                response = client.post(url, json=payload, headers={"x-goog-api-key": self.api_key})
                 if response.status_code != 200:
-                    raise RuntimeError(f"Gemini search failed ({response.status_code}): {response.text}")
+                    raise RuntimeError(f"Gemini search failed ({response.status_code})")
 
                 data = response.json()
                 results: list[SearchResult] = []
                 
-                # 1. Extract grounding metadata sources if returned by Google
                 candidates = data.get("candidates", [])
                 if candidates:
-                    candidate = candidates[0]
-                    grounding_metadata = candidate.get("groundingMetadata", {})
-                    grounding_chunks = grounding_metadata.get("groundingChunks", [])
-                    for chunk in grounding_chunks:
-                        web = chunk.get("web", {})
-                        if web:
-                            results.append(
-                                make_search_result(
-                                    source=web.get("uri", "https://google.com"),
-                                    title=web.get("title", "Google Search Reference"),
-                                    content=web.get("snippet", query),
-                                    score=0.9,
-                                )
-                            )
-
-                    # 2. Extract text synthesis
-                    text_parts = candidate.get("content", {}).get("parts", [])
-                    raw_text = "".join(p.get("text", "") for p in text_parts).strip()
-                    
-                    # If JSON array was returned in text
-                    if "[" in raw_text and "]" in raw_text:
-                        json_match = re.search(r"\[.*\]", raw_text, re.DOTALL)
-                        if json_match:
-                            try:
-                                items = json.loads(json_match.group(0))
-                                for item in items:
-                                    results.append(
-                                        make_search_result(
-                                            source=item.get("source", "https://news.google.com"),
-                                            title=item.get("title", "Web Evidence"),
-                                            content=item.get("content", ""),
-                                            score=0.95,
-                                        )
-                                    )
-                            except Exception:
-                                pass
-
-                    if not results and raw_text:
-                        results.append(
-                            make_search_result(
-                                source="https://google.com/search",
-                                title=f"Google Grounded Evidence: {query[:50]}",
-                                content=raw_text[:800],
-                                score=0.85,
-                            )
-                        )
-
+                    metadata = candidates[0].get("groundingMetadata", {})
+                    chunks = metadata.get("groundingChunks", [])
+                    for support in metadata.get("groundingSupports", []):
+                        text = support.get("segment", {}).get("text", "").strip()
+                        for index in support.get("groundingChunkIndices", []):
+                            if text and isinstance(index, int) and 0 <= index < len(chunks):
+                                web = chunks[index].get("web", {})
+                                uri = web.get("uri", "")
+                                if uri.startswith(("https://", "http://")):
+                                    results.append(make_search_result(source=uri, title=web.get("title") or uri, content=text))
                 return results[:max_results] if results else []
         except Exception as e:
             raise RuntimeError(f"GeminiSearchTool exception: {e}")
@@ -224,39 +184,28 @@ class TavilySearchTool(SearchTool):
 
 
 class SmartFallbackSearchTool(SearchTool):
-    """Orchestrates a smart fallback chain: Exa -> Tavily -> Gemini -> Stub"""
-    
+    """Try the configured providers for real evidence."""
+
     def search(self, query: str, max_results: int = 5) -> list[SearchResult]:
-        # 1. Exa (Primary)
-        if os.environ.get("EXA_API_KEY"):
+        providers = (
+            ("EXA_API_KEY", ExaSearchTool),
+            ("TAVILY_API_KEY", TavilySearchTool),
+            ("GEMINI_API_KEY", GeminiSearchTool),
+        )
+        completed = False
+        for key, provider in providers:
+            if not os.environ.get(key):
+                continue
             try:
-                logger.info("Attempting search with Exa...")
-                return ExaSearchTool().search(query, max_results)
-            except Exception as e:
-                logger.warning(f"Exa search failed: {e}. Falling back to Tavily.")
-        
-        # 2. Tavily (Secondary)
-        if os.environ.get("TAVILY_API_KEY"):
-            try:
-                logger.info("Attempting search with Tavily...")
-                return TavilySearchTool().search(query, max_results)
-            except Exception as e:
-                logger.warning(f"Tavily search failed: {e}. Falling back to Gemini.")
-                
-        # 3. Gemini Native Grounding (Tertiary)
-        if os.environ.get("GEMINI_API_KEY"):
-            try:
-                logger.info("Attempting search with Gemini Native Grounding...")
-                results = GeminiSearchTool().search(query, max_results)
+                results = provider().search(query, max_results)
+                completed = True
                 if results:
                     return results
-                logger.warning("Gemini returned empty results. Falling back to Stub.")
-            except Exception as e:
-                logger.warning(f"Gemini search failed: {e}. Falling back to Stub.")
-                
-        # 4. Stub (Last Resort)
-        logger.warning("All search providers exhausted or unavailable. Using Stub.")
-        return StubSearchTool().search(query, max_results)
+            except Exception:
+                logger.warning("%s evidence search failed", provider.__name__)
+        if not completed:
+            raise RuntimeError("No evidence provider could complete the search.")
+        return []
 
 
 def get_default_search_tool() -> SearchTool:

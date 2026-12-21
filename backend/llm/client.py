@@ -116,7 +116,7 @@ class GeminiClient(LLMClient):
         base_backoff_seconds: float = 1.0,
     ) -> None:
         self.api_key = api_key or os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
-        self.model = model or os.environ.get("GEMINI_MODEL", "gemini-2.5-flash-lite")
+        self.model = model or os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite")
         self.timeout_seconds = timeout_seconds
         self.max_retries = max_retries
         self.base_backoff_seconds = base_backoff_seconds
@@ -131,7 +131,7 @@ class GeminiClient(LLMClient):
             llm_diagnostics.record_fallback("GEMINI_API_KEY not configured or client disabled")
             raise ValueError("GEMINI_API_KEY is not configured or is disabled.")
 
-        models_to_try = [self.model, "gemini-2.5-flash-lite", "gemini-2.5-flash"]
+        models_to_try = [self.model, "gemini-3.1-flash-lite"]
         candidate_models = list(dict.fromkeys(models_to_try))
 
         payload = {
@@ -151,7 +151,7 @@ class GeminiClient(LLMClient):
 
         last_error = None
         for mod in candidate_models:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{mod}:generateContent?key={self.api_key}"
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{mod}:generateContent"
 
             # Exponential backoff retry loop (attempt 0 = initial, attempts 1..max_retries = retries)
             for attempt in range(self.max_retries + 1):
@@ -162,18 +162,20 @@ class GeminiClient(LLMClient):
                             data = response.json()
                             candidates = data.get("candidates", [])
                             if not candidates:
-                                raise ValueError(f"No response candidates returned: {data}")
+                                raise ValueError("Gemini returned no candidates.")
 
-                            raw_text = candidates[0]["content"]["parts"][0]["text"].strip()
+                            raw_text = "".join(part.get("text", "") for part in candidates[0].get("content", {}).get("parts", []) if not part.get("thought")).strip()
                             if raw_text.startswith("```"):
                                 raw_text = re.sub(r"^```(?:json)?\s*", "", raw_text)
                                 raw_text = re.sub(r"\s*```$", "", raw_text)
 
                             result_dict = json.loads(raw_text)
+                            if not isinstance(result_dict, dict):
+                                raise ValueError("Expected a JSON object from Gemini.")
                             llm_diagnostics.record_success(mod)
                             return result_dict
 
-                        elif response.status_code in (400, 401, 403, 429):
+                        elif response.status_code in (401, 403):
                             # Non-retryable auth or quota limit
                             msg = f"Gemini API auth/limit error ({response.status_code})"
                             logger.warning(f"{msg}. Disabling LLM for current session and using fallback.")
@@ -181,12 +183,12 @@ class GeminiClient(LLMClient):
                             llm_diagnostics.record_fallback(msg, mod)
                             raise RuntimeError(msg)
 
-                        elif response.status_code == 404:
+                        elif response.status_code in (400, 404):
                             # Model not found, move to next model without retrying this candidate
-                            last_error = f"Model {mod} not found (404)"
+                            last_error = f"Model {mod} rejected the configured request"
                             break
                         else:
-                            last_error = f"Gemini API HTTP {response.status_code}: {response.text[:120]}"
+                            last_error = f"Gemini API HTTP {response.status_code}"
 
                 except (httpx.TimeoutException, httpx.NetworkError) as transient_err:
                     last_error = f"Transient network/timeout error: {transient_err}"

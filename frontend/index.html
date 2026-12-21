@@ -3,160 +3,35 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sentinels of Truth — Fact-Checking & Knowledge Base</title>
-  <style>
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      line-height: 1.5;
-      color: #222;
-      background-color: #f9f9f9;
-      margin: 0;
-      padding: 20px;
-    }
-    .container {
-      max-width: 800px;
-      margin: 0 auto;
-      background: #fff;
-      padding: 24px;
-      border: 1px solid #ddd;
-      border-radius: 4px;
-    }
-    h1 {
-      font-size: 1.6rem;
-      margin-top: 0;
-      border-bottom: 2px solid #333;
-      padding-bottom: 8px;
-    }
-    h2 {
-      font-size: 1.2rem;
-      margin-top: 24px;
-      margin-bottom: 12px;
-      border-bottom: 1px solid #eee;
-      padding-bottom: 4px;
-    }
-    .form-group {
-      margin-bottom: 14px;
-    }
-    label {
-      display: block;
-      font-weight: bold;
-      margin-bottom: 4px;
-      font-size: 0.95rem;
-    }
-    input[type="text"], textarea, select {
-      width: 100%;
-      padding: 8px;
-      box-sizing: border-box;
-      border: 1px solid #ccc;
-      border-radius: 3px;
-      font-size: 0.95rem;
-      font-family: inherit;
-    }
-    button {
-      background-color: #0056b3;
-      color: white;
-      border: none;
-      padding: 8px 16px;
-      font-size: 0.95rem;
-      border-radius: 3px;
-      cursor: pointer;
-    }
-    button:hover {
-      background-color: #004085;
-    }
-    button:disabled {
-      background-color: #888;
-      cursor: not-allowed;
-    }
-    .btn-secondary {
-      background-color: #555;
-    }
-    .btn-secondary:hover {
-      background-color: #333;
-    }
-    .btn-danger {
-      background-color: #c82333;
-    }
-    .btn-danger:hover {
-      background-color: #a71d2a;
-    }
-    .result-box {
-      margin-top: 16px;
-      padding: 12px;
-      background-color: #f0f4f8;
-      border: 1px solid #d0dbe5;
-      border-radius: 4px;
-    }
-    .result-item {
-      margin-bottom: 8px;
-    }
-    .result-label {
-      font-weight: bold;
-      display: inline-block;
-      min-width: 160px;
-    }
-    .status-supported {
-      color: #155724;
-      font-weight: bold;
-    }
-    .status-contradicting, .status-unsupported {
-      color: #721c24;
-      font-weight: bold;
-    }
-    .status-flag {
-      color: #856404;
-      font-weight: bold;
-    }
-    .flagged-card {
-      border: 1px solid #e0c56e;
-      background-color: #fffdf5;
-      padding: 12px;
-      margin-bottom: 12px;
-      border-radius: 4px;
-    }
-    .feed-controls {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      margin-top: 8px;
-    }
-    .feed-status {
-      font-size: 0.9rem;
-      margin-top: 6px;
-      color: #555;
-    }
-    pre {
-      background: #eee;
-      padding: 8px;
-      border-radius: 3px;
-      overflow-x: auto;
-      font-size: 0.85rem;
-      white-space: pre-wrap;
-    }
-  </style>
+  <title>Sentinels of Truth | Evidence review</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/assets/sentinels.css">
 </head>
 <body>
-  <div class="container">
-    <h1 style="text-align: center;">Sentinels of Truth</h1>
-    <p>Automated Multi-Agent Fact Verification & Ground Truth Knowledge Base Manager.</p>
+  <main class="container">
+    <header class="masthead"><h1>Sentinels of Truth</h1><p>Trace a claim to its sources, then review what the evidence supports.</p></header>
 
-    <!-- SECTION 1: CLAIM VERIFICATION FORM -->
-    <h2>1. Submit Claim for Verification</h2>
-    <div class="form-group">
-      <label for="claim-input">Unverified News Claim:</label>
-      <input type="text" id="claim-input" placeholder="e.g. ISRO launched Chandrayaan-3 on July 14, 2023." />
+    <div class="evidence-workbench"><section class="evidence-canvas" aria-labelledby="claim-heading">
+    <h2 id="claim-heading">Investigate a claim</h2>
+    <form id="claim-form"><div class="form-group">
+      <label for="claim-input">Claim</label>
+      <textarea id="claim-input" rows="4" maxlength="4000" required placeholder="ISRO launched Chandrayaan-3 on July 14, 2023."></textarea>
     </div>
-    <button id="verify-btn" onclick="submitClaim()">Verify Claim</button>
-    <span id="loading-indicator" style="display:none; margin-left: 10px; color: #666;">Investigating claim...</span>
+    <button id="verify-btn" type="submit">Check evidence</button>
+    </form>
+    <p id="claim-error" role="alert" hidden></p>
+    <span id="loading-indicator" role="status" style="display:none; margin-left: 10px; color: #666;">Investigating claim...</span>
 
     <!-- SECTION 2: VERIFICATION RESULT -->
-    <div id="result-container" style="display:none;" class="result-box">
+    <div id="result-container" aria-live="polite" style="display:none;" class="result-box">
       <div class="result-item">
-        <span class="result-label">Submitted Claim:</span>
+        <span class="result-label">Claim</span>
         <span id="res-claim"></span>
       </div>
       <div class="result-item">
-        <span class="result-label">Identified Subject:</span>
+        <span class="result-label">Subject</span>
         <span id="res-subject"></span>
       </div>
       <div class="result-item">
@@ -164,152 +39,60 @@
         <span id="res-assessment"></span>
       </div>
       <div class="result-item">
-        <span class="result-label">Confidence Score:</span>
+        <span class="result-label">Confidence estimate</span>
         <span id="res-confidence"></span>
       </div>
       <div class="result-item">
-        <span class="result-label">Database Update Action:</span>
+        <span class="result-label">Record action</span>
         <span id="res-decision"></span>
       </div>
       <div class="result-item">
-        <span class="result-label">Archivist Decision Reason:</span>
+        <span class="result-label">Reason</span>
         <span id="res-reason"></span>
       </div>
+      <h3>Retrieved sources</h3><ul id="res-sources"></ul>
       <div class="result-item" style="margin-top: 10px;">
-        <label>Verification Evidence Report:</label>
+        <label>Evidence report</label>
         <pre id="res-report"></pre>
       </div>
     </div>
 
+    </section><aside class="evidence-rail"><section class="review-guide"><h2>Read the finding</h2><dl><dt>Assessment</dt><dd>What the retrieved evidence supports or contradicts.</dd><dt>Sources</dt><dd>Links returned by the evidence search.</dd><dt>Record action</dt><dd>Whether a reviewer allowed this claim into the archive workflow.</dd></dl></section><details class="reviewer-tools">
+      <summary>Reviewer workspace</summary>
+      <label for="reviewer-token">Reviewer access token</label>
+      <input id="reviewer-token" type="password" autocomplete="off">
+      <label class="archive-control"><input id="archive-claim" type="checkbox" form="claim-form"> Allow the archival workflow for the next verification</label>
     <!-- SECTION 2: HUMAN REVIEW CONFLICT RESOLUTION QUEUE -->
-    <h2>2. Human Review & Conflict Resolution Queue</h2>
+    <h2>Review queue</h2>
     <p style="font-size: 0.9rem; color: #555;">Claims that contradict existing Ground Truth records are held here for editorial resolution.</p>
     <button class="btn-secondary" onclick="loadFlaggedClaims()">Refresh Queue</button>
     <div id="flagged-list" style="margin-top: 12px;">
-      <p style="color: #777;">No pending conflicts currently in queue.</p>
+      <p style="color: #777;">Refresh the queue after signing in as a reviewer.</p>
     </div>
-  </div>
+    <!-- SECTION 3: GROUND TRUTH KNOWLEDGE BASE (SQLITE) -->
+    <h2>Verified records</h2>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+      <span style="font-size: 0.95rem; font-weight: bold;">Current Records in SQLite: <span id="gt-count" style="color: #0056b3;">0</span></span>
+      <button class="btn-secondary" onclick="loadGroundTruth()">Refresh Database</button>
+    </div>
+    <div style="overflow-x: auto; max-height: 280px; overflow-y: auto; border: 1px solid #ddd; border-radius: 4px;">
+      <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
+        <thead>
+          <tr style="background: #f0f4f8; border-bottom: 2px solid #ccc; text-align: left;">
+            <th style="padding: 6px 10px;">ID</th>
+            <th style="padding: 6px 10px;">Subject</th>
+            <th style="padding: 6px 10px;">Verified Claim</th>
+            <th style="padding: 6px 10px;">Status</th>
+          </tr>
+        </thead>
+        <tbody id="gt-table-body">
+          <tr><td colspan="4" style="padding: 8px; text-align: center; color: #777;">Refresh the records after signing in as a reviewer.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    </details></aside></div>
+  </main>
 
-  <script>
-    async function submitClaim() {
-      const claimInput = document.getElementById("claim-input");
-      const claim = claimInput.value.trim();
-      if (!claim) {
-        alert("Please enter a claim string.");
-        return;
-      }
-
-      const verifyBtn = document.getElementById("verify-btn");
-      const loading = document.getElementById("loading-indicator");
-      const resultContainer = document.getElementById("result-container");
-
-      verifyBtn.disabled = true;
-      loading.style.display = "inline";
-      resultContainer.style.display = "none";
-
-      try {
-        const response = await fetch("/api/verify", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ claim: claim }),
-        });
-
-        if (!response.ok) {
-          const errData = await response.json();
-          throw new Error(errData.detail || "Verification failed");
-        }
-
-        const data = await response.json();
-
-        document.getElementById("res-claim").textContent = data.claim;
-        document.getElementById("res-subject").textContent = data.subject || "General";
-        
-        const assessEl = document.getElementById("res-assessment");
-        assessEl.textContent = data.assessment || "UNSUPPORTED";
-        assessEl.className = data.assessment === "SUPPORTED" ? "status-supported" : "status-unsupported";
-
-        document.getElementById("res-confidence").textContent = (data.confidence * 100).toFixed(1) + "%";
-
-        const decisionEl = document.getElementById("res-decision");
-        decisionEl.textContent = data.decision || "DISCARD";
-        if (data.decision === "INSERT") decisionEl.className = "status-supported";
-        else if (data.decision === "FLAG") decisionEl.className = "status-flag";
-        else decisionEl.className = "status-unsupported";
-
-        document.getElementById("res-reason").textContent = data.decision_reason || "Processed by agent gatekeeper.";
-        document.getElementById("res-report").textContent = data.verification_report || "No report generated.";
-
-        resultContainer.style.display = "block";
-        loadFlaggedClaims();
-      } catch (err) {
-        alert("Error: " + err.message);
-      } finally {
-        verifyBtn.disabled = false;
-        loading.style.display = "none";
-      }
-    }
-
-    async function loadFlaggedClaims() {
-      const listEl = document.getElementById("flagged-list");
-      try {
-        const response = await fetch("/api/flagged");
-        if (!response.ok) return;
-        const items = await response.json();
-        const pending = items.filter(i => i.status === "PENDING_REVIEW");
-
-        if (pending.length === 0) {
-          listEl.innerHTML = '<p style="color: #777;">No pending conflicts currently in queue.</p>';
-          return;
-        }
-
-        let html = "";
-        pending.forEach(item => {
-          html += `
-            <div class="flagged-card">
-              <div><strong>Flagged Claim #${item.id}:</strong> "${item.claim}"</div>
-              <div><strong>Contradicts Ground Truth Fact:</strong> "${item.contradicting_ground_truth_claim || 'Existing record'}"</div>
-              <div><strong>Alpha Assessment:</strong> ${item.alpha_assessment}</div>
-              <div style="margin-top: 8px;">
-                <label style="display:inline-block; margin-right: 6px;">Action:</label>
-                <select id="action-${item.id}" style="width: auto; display:inline-block; margin-right: 8px;">
-                  <option value="OVERWRITE_GROUND_TRUTH">OVERWRITE_GROUND_TRUTH (Replace old fact)</option>
-                  <option value="KEEP_ORIGINAL">KEEP_ORIGINAL (Retain original fact)</option>
-                  <option value="DISCARD">DISCARD (Reject flagged claim)</option>
-                </select>
-                <input type="text" id="notes-${item.id}" placeholder="Reviewer notes..." style="width: 250px; display:inline-block; margin-right: 8px;" />
-                <button onclick="resolveConflict(${item.id})">Submit Resolution</button>
-              </div>
-            </div>
-          `;
-        });
-        listEl.innerHTML = html;
-      } catch (err) {
-        listEl.innerHTML = '<p style="color: red;">Error loading flagged queue.</p>';
-      }
-    }
-
-    async function resolveConflict(flagId) {
-      const action = document.getElementById(`action-${flagId}`).value;
-      const notes = document.getElementById(`notes-${flagId}`).value;
-
-      try {
-        const response = await fetch(`/api/flagged/${flagId}/resolve`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: action, notes: notes }),
-        });
-        if (!response.ok) throw new Error("Resolution failed");
-        alert("Conflict successfully resolved!");
-        loadFlaggedClaims();
-      } catch (err) {
-        alert("Error resolving conflict: " + err.message);
-      }
-    }
-
-    // Initial load
-    window.addEventListener("DOMContentLoaded", () => {
-      loadFlaggedClaims();
-    });
-  </script>
+  <script src="/static/assets/sentinels.js"></script>
 </body>
 </html>

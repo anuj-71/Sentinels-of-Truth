@@ -1,105 +1,32 @@
 # Sentinels of Truth
 
-Fact-checking system for Indian news agencies. Takes a claim, investigates it against live web sources, and decides whether to store, discard, or flag it for human review.
+Sentinels searches for source evidence and produces a claim assessment, confidence estimate and links to retrieved sources. The reviewer workspace controls whether a verified claim enters the archival workflow. Public verification leaves the database untouched.
 
-Built with LangGraph, Google Gemini, Tavily Search API, and SQLite.
+## Local setup
 
----
+Use Python 3.12 and install requirements in a virtual environment. Copy .env.example to .env and set GEMINI_API_KEY. Exa and Tavily are optional alternate search providers. Start the service with python -m uvicorn backend.main:app and open http://127.0.0.1:8000/.
 
-## How It Works
+Configure SENTINELS_ADMIN_TOKEN to enable the reviewer workspace. Enter that token in the reviewer form when refreshing records or allowing archival. API clients can use X-Reviewer-Token or Bearer authentication in local mode. Confidence is an estimate from the evaluation workflow.
 
-Two agents handle the pipeline:
+## Deployment
 
-**Agent Alpha (Scout)** gets the raw claim. It breaks it down into searchable parts — subject, action, time reference — then pulls live results via Tavily. Gemini reads the evidence and returns a structured verdict: `SUPPORTING`, `CONTRADICTING`, `NEUTRAL`, or `UNSUPPORTED`. Alpha has no write access to the database.
+Build the included Dockerfile. Set DEPLOY_ACCESS_PASSWORD and use username sentinels over HTTPS. Supply Gemini and optional search keys through runtime secrets. Set a separate SENTINELS_ADMIN_TOKEN for reviewers. Providers and diagnostics remain server-side. The health endpoint is /api/health.
 
-**Agent Beta (Archivist)** takes Alpha's report and queries the SQLite ground truth store. It checks for duplicates, contradictions, and novel facts, then makes one of three calls:
-- `INSERT` — verified, non-duplicate fact goes into the knowledge base
-- `DISCARD` — redundant or false claim, dropped
-- `FLAG` — contradicts an existing record, queued for a human editor to resolve
+Mount a durable writable volume at /data for the container's SQLite file. Use a single app instance with this volume and back up the database separately. The local default remains ground_truth.db. To move an existing database, stop the current process, back up the file, and place the copy on the new volume before starting the container. Startup initializes the tables and applies missing SQLite columns.
 
-```
-RAW CLAIM
-    │
-    ▼
-LANGGRAPH ORCHESTRATOR
-    │
-    ▼
-AGENT ALPHA (Scout)
-  • Decompose claim
-  • Tavily web search
-  • Gemini stance classification
-  • Structured verification report
-    │
-    ▼
-AGENT BETA (Archivist)
-  • Query SQLite ground truth
-  • Semantic contradiction check
-  • Archival decision
-    │
-    ├──► INSERT (stored)
-    ├──► DISCARD (dropped)
-    └──► FLAG (human review queue)
-```
+The API and provider integrations live in backend/. Frontend HTML, styles and browser behavior live in frontend/. Benchmark inputs and historical results are maintained separately under benchmark/.
 
----
+### Container commands
 
-## Setup
+Set the runtime variables above in an ignored .env file first.
 
-**Requirements**: Python 3.10+, Tavily API key, Google Gemini API key (free from [Google AI Studio](https://aistudio.google.com/))
+    docker build -t sentinels .
+    docker run --rm --env-file .env -p 127.0.0.1:8000:8000 --mount source=sentinels-data,target=/data sentinels
 
-```bash
-git clone https://github.com/anuj-71/Sentinels-of-Truth.git
-cd Sentinels-of-Truth
+The local port mapping is for manual review. On a hosting service, pass the same variables through the secrets dashboard and terminate HTTPS at the host.
 
-python -m venv venv
-source venv/bin/activate        # Linux/macOS
-.\venv\Scripts\activate         # Windows
+## Deploy directly on a hosting service
 
-pip install -r requirements.txt
-```
+Use Python 3.12. Install with pip install -r requirements.txt. Use python -m uvicorn backend.main:app --host 0.0.0.0 --port $PORT as the start command on a shell-based host. Set APP_ENV=production, configure provider keys and access secrets, and set DATABASE_URL to an SQLite file on a writable persistent volume. Start one instance. Health path: /api/health.
 
-Copy `.env.example` to `.env` and fill in your keys:
-
-```env
-TAVILY_API_KEY=your_key_here
-GEMINI_API_KEY=your_key_here
-GEMINI_MODEL=gemini-2.5-flash
-DATABASE_URL=sqlite:///./ground_truth.db
-```
-
-Start the server:
-
-```bash
-python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
-```
-
-Open `http://127.0.0.1:8000`.
-
----
-
-## API
-
-| Method | Endpoint | What it does |
-|--------|----------|--------------|
-| `GET` | `/api/health` | Health check |
-| `POST` | `/api/verify` | Submit a claim to the pipeline |
-| `GET` | `/api/ground-truth` | All stored verified facts |
-| `GET` | `/api/flagged` | Claims pending human review |
-| `POST` | `/api/flagged/{id}/resolve` | Resolve a flagged claim (`OVERWRITE_GROUND_TRUTH` / `KEEP_ORIGINAL` / `DISCARD`) |
-
----
-
-## Tests and Benchmark
-
-```bash
-# Unit + integration tests
-pytest
-
-# Benchmark across 50 test claims
-python -m benchmark.evaluate
-```
-
-Benchmark output lands in `benchmark/results.csv` and `benchmark/results.md`.
-
----
-
+Historical evaluation details are in [benchmark/results.md](benchmark/results.md).
