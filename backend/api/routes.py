@@ -7,7 +7,9 @@ from typing import Any, Optional
 from fastapi import APIRouter, Depends, Header, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
+from sqlalchemy.exc import SQLAlchemyError
 
+from backend.database.connection import check_database
 from backend.database.repository import GroundTruthRepository
 from backend.graph.state import create_initial_state
 from backend.graph.workflow import compiled_graph
@@ -48,6 +50,7 @@ class VerifyResponse(BaseModel):
     verification_report: str | None
     missing_information: list[str]
     search_results: list[dict[str, Any]]
+    evidence_reused: bool = False
     database_matches: list[dict[str, Any]]
     contradictions: list[dict[str, Any]]
     history: list[dict[str, Any]]
@@ -90,7 +93,11 @@ class ResolveFlaggedRequest(BaseModel):
 
 @router.get("/health")
 def health_check() -> dict[str, str]:
-    return {"status": "ok"}
+    try:
+        check_database()
+    except SQLAlchemyError:
+        raise HTTPException(status_code=503, detail="Database unavailable.") from None
+    return {"status": "ok", "database": "available"}
 
 
 @router.get("/diagnostics", dependencies=[Depends(require_reviewer)])
@@ -115,8 +122,11 @@ def verify_claim(
 
     initial_state = create_initial_state(cleaned_claim, str(uuid.uuid4()))
     initial_state["persist"] = request.archive
+    initial_state["reuse_evidence"] = not request.archive
     try:
         final_state = compiled_graph.invoke(initial_state)
+    except SQLAlchemyError:
+        raise HTTPException(status_code=503, detail="Evidence database unavailable. Try again shortly.") from None
     except (ValueError, RuntimeError):
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,

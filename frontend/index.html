@@ -12,7 +12,7 @@
     } catch {}
   </script>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%237a2326'/%3E%3Cpath d='M16 25s6-3 6-7.5V10l-6-2.5L10 10v7.5C10 22 16 25 16 25z' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='m13 16 2 2 4-4' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E" />
-  <meta name="description" content="Multi-agent claim verification with live web citations, contradiction detection, and reviewer-gated archival." />
+  <meta name="description" content="Check factual claims against cited web sources and inspect the evidence behind each verdict." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
@@ -21,7 +21,7 @@
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="brand" href="#investigate" data-tab-trigger="investigate">
+      <a class="brand" href="#view-investigate">
         <span class="brand-mark" aria-hidden="true">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
@@ -33,17 +33,6 @@
           <small>Evidence Verification Desk</small>
         </span>
       </a>
-
-      <nav class="topbar-nav" aria-label="Primary">
-        <button type="button" class="nav-tab active" data-tab="investigate" id="tab-investigate" aria-pressed="true">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <span>Investigate</span>
-        </button>
-        <button type="button" class="nav-tab" data-tab="reviewer" id="tab-reviewer" aria-pressed="false">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg>
-          <span>Reviewer Desk</span>
-        </button>
-      </nav>
 
       <div class="topbar-right">
         <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle dark mode" title="Toggle theme">
@@ -74,7 +63,7 @@
         <div>
           <p class="eyebrow">Public Fact-Verification</p>
           <h1 id="investigate-heading">Trace claims to verifiable evidence.</h1>
-          <p class="lead">Submit any factual statement to retrieve live web citations, cross-check contradictions, and generate a structured verdict. Public checks are strictly read-only.</p>
+          <p class="lead">Check a factual claim against web sources and see the evidence behind the verdict. Recent sources can be reused when you check the same claim again.</p>
         </div>
         <div class="intro-badges">
           <span class="meta-pill">Read-only by default</span>
@@ -111,7 +100,6 @@
               <div class="composer-footer">
                 <div class="composer-hint">
                   <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to verify
-                  <span id="archive-badge" class="archive-pill" hidden>Archive enabled</span>
                 </div>
                 <div class="composer-actions">
                   <button type="button" id="clear-btn" class="btn btn-ghost">Clear</button>
@@ -174,7 +162,7 @@
               <div class="verdict-main">
                 <div class="verdict-badges">
                   <span id="res-assessment" class="verdict-badge">INCONCLUSIVE</span>
-                  <span id="res-decision" class="action-badge">REVIEW_ONLY</span>
+                  <span id="res-decision" class="action-badge">Claim check</span>
                   <span id="res-subject" class="subject-chip">General</span>
                 </div>
                 <h2 id="res-claim" class="verdict-claim"></h2>
@@ -217,8 +205,8 @@
                     <ul id="res-missing" class="bullet-list"></ul>
                   </div>
                   <div class="info-block">
-                    <h3>Database Matches &amp; Contradictions</h3>
-                    <div id="res-contradictions" class="mini-list"></div>
+                    <h3>Source Retrieval</h3>
+                    <p id="res-source-origin" class="muted-note"></p>
                   </div>
                 </div>
                 <div class="top-sources-preview">
@@ -278,7 +266,7 @@
                 <span class="how-num">03</span>
                 <div>
                   <strong>Gated verdict &amp; audit</strong>
-                  <p>Reports confidence, missing context, and keeps public checks read-only until reviewer approval.</p>
+                  <p>Reports confidence and highlights missing context.</p>
                 </div>
               </li>
             </ol>
@@ -297,94 +285,6 @@
       </div>
     </section>
 
-    <!-- VIEW 2: REVIEWER DESK -->
-    <section id="view-reviewer" class="view" aria-labelledby="reviewer-heading" hidden>
-      <div class="page-intro">
-        <div>
-          <p class="eyebrow">Protected Editorial Controls</p>
-          <h1 id="reviewer-heading">Reviewer Desk</h1>
-          <p class="lead">Manage conflicting claims, inspect the verified Ground Truth database, and monitor live LLM diagnostics. Requires your server-side reviewer token.</p>
-        </div>
-      </div>
-
-      <!-- Auth Bar -->
-      <section class="panel reviewer-auth-panel">
-        <div class="auth-row">
-          <div class="auth-field">
-            <label for="reviewer-token" class="field-label">Reviewer Access Token</label>
-            <input id="reviewer-token" type="password" autocomplete="off" placeholder="Enter SENTINELS_ADMIN_TOKEN" />
-          </div>
-          <label class="toggle-control">
-            <input id="archive-claim" type="checkbox" form="claim-form" />
-            <span>Enable archival on next verification</span>
-          </label>
-          <button type="button" id="load-all-reviewer-btn" class="btn btn-primary">Load Workspace</button>
-        </div>
-      </section>
-
-      <!-- Diagnostics Strip -->
-      <div class="kpi-strip" id="diag-strip" aria-label="LLM diagnostics">
-        <div class="panel kpi-card">
-          <span class="kpi-label">LLM Success Rate</span>
-          <strong class="kpi-value" id="diag-success-rate">Unavailable</strong>
-        </div>
-        <div class="panel kpi-card">
-          <span class="kpi-label">Total Calls</span>
-          <strong class="kpi-value" id="diag-total-calls">Unavailable</strong>
-        </div>
-        <div class="panel kpi-card">
-          <span class="kpi-label">Retries / Fallbacks</span>
-          <strong class="kpi-value" id="diag-fallbacks">Unavailable</strong>
-        </div>
-        <div class="panel kpi-card">
-          <span class="kpi-label">Ground Truth Records</span>
-          <strong class="kpi-value" id="gt-count">Unavailable</strong>
-        </div>
-      </div>
-
-      <!-- Flagged Conflicts Queue -->
-      <section class="panel reviewer-section">
-        <div class="section-row">
-          <div>
-            <h2>Flagged Conflict Queue</h2>
-            <p class="muted-note">Claims contradicting existing verified records are held here for editorial resolution.</p>
-          </div>
-          <button type="button" class="btn btn-small btn-secondary" id="refresh-flagged-btn">Refresh Queue</button>
-        </div>
-        <div id="flagged-list" class="flagged-list">
-          <p class="muted-note">Enter your reviewer token and click Load Workspace to view pending conflicts.</p>
-        </div>
-      </section>
-
-      <!-- Verified Ground Truth Table -->
-      <section class="panel reviewer-section">
-        <div class="section-row">
-          <div>
-            <h2>Verified Ground Truth Archive</h2>
-            <p class="muted-note">Stored SQLite records used during contradiction checks.</p>
-          </div>
-          <div class="table-controls">
-            <input type="search" id="gt-search" placeholder="Filter records…" aria-label="Filter verified records" />
-            <button type="button" class="btn btn-small btn-secondary" id="refresh-gt-btn">Refresh</button>
-          </div>
-        </div>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Subject</th>
-                <th>Verified Claim</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody id="gt-table-body">
-              <tr><td colspan="4" class="table-empty">Authenticate with your reviewer token to load archived records.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </section>
   </main>
 
   <footer class="footer">

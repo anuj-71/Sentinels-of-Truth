@@ -1,10 +1,18 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from sqlalchemy import Column, DateTime, Float, Integer, String, Text
+from sqlalchemy import JSON, Column, DateTime, Float, Integer, String, Text
 from sqlalchemy.orm import declarative_base
 
 Base = declarative_base()
+
+
+class SearchEvidence(Base):
+    __tablename__ = "search_evidence"
+
+    claim_key = Column(String(64), primary_key=True)
+    sources = Column(JSON, nullable=False)
+    expires_at = Column(DateTime(timezone=True), nullable=False, index=True)
 
 
 class GroundTruth(Base):

@@ -16,9 +16,7 @@ services:
         value: gemini-3.5-flash-lite
       - key: GEMINI_API_KEY
         sync: false
-      # Separate token required for reviewer archiving & diagnostics
-      - key: SENTINELS_ADMIN_TOKEN
+      - key: DATABASE_URL
         sync: false
       # Optional env vars (add in Render Dashboard if needed):
-      # EXA_API_KEY, TAVILY_API_KEY
-      # DATABASE_URL (set to Neon/Supabase Postgres for persistent writes across free-tier restarts)
+      # EXA_API_KEY, TAVILY_API_KEY, SENTINELS_ADMIN_TOKEN (legacy editorial API only)

@@ -5,7 +5,6 @@
 
   let lastResult = null;
   let lastClaimAttempt = "";
-  let cachedGroundTruth = [];
   let elapsedTimer = null;
   let stageTimer = null;
 
@@ -32,11 +31,6 @@
     } catch {
       return null;
     }
-  }
-
-  function reviewerHeaders() {
-    const token = ($("reviewer-token")?.value || "").trim();
-    return token ? { "X-Reviewer-Token": token } : {};
   }
 
   function setServiceState(state, label) {
@@ -78,19 +72,6 @@
       }
       return false;
     }
-  }
-
-  // Navigation Tabs
-  function switchTab(name) {
-    document.querySelectorAll(".nav-tab").forEach((btn) => {
-      const active = btn.dataset.tab === name;
-      btn.classList.toggle("active", active);
-      btn.setAttribute("aria-pressed", String(active));
-    });
-    $("view-investigate").hidden = name !== "investigate";
-    $("view-investigate").classList.toggle("active", name === "investigate");
-    $("view-reviewer").hidden = name !== "reviewer";
-    $("view-reviewer").classList.toggle("active", name === "reviewer");
   }
 
   function switchSubtab(name) {
@@ -205,7 +186,6 @@
         $("claim-input").value = item.claim;
         updateCharCounter();
         renderResult(item.payload, item.elapsedSec);
-        switchTab("investigate");
       });
       container.appendChild(btn);
     });
@@ -257,7 +237,7 @@
     assessEl.textContent = assessment.replace(/_/g, " ");
     assessEl.className = `verdict-badge ${isSupported ? "supported" : isContra ? "contradicting" : "inconclusive"}`;
 
-    $("res-decision").textContent = (data.decision || "REVIEW_ONLY").replace(/_/g, " ");
+    $("res-decision").textContent = "Claim check";
     $("res-subject").textContent = data.subject || "General";
     $("res-claim").textContent = data.claim || "";
     $("res-reason").textContent = data.decision_reason || "Processed by verification agents.";
@@ -274,6 +254,9 @@
     const sources = Array.isArray(data.search_results) ? data.search_results : [];
     const validCards = sources.map(createSourceCard).filter(Boolean);
     $("res-source-count").textContent = `${validCards.length} source${validCards.length === 1 ? "" : "s"}`;
+    $("res-source-origin").textContent = data.evidence_reused
+      ? "Reused recent sources saved for this claim."
+      : validCards.length ? "Retrieved sources from the web for this check." : "No usable sources were found.";
     $("sources-tab-count").textContent = String(validCards.length);
     $("res-duration").textContent = elapsedSec !== null ? `${elapsedSec.toFixed(1)}s` : "Cached session";
 
@@ -305,31 +288,6 @@
         const li = document.createElement("li");
         li.textContent = String(item);
         missingEl.appendChild(li);
-      });
-    }
-
-    // Database Matches & Contradictions
-    const contraEl = $("res-contradictions");
-    contraEl.replaceChildren();
-    const contradictions = Array.isArray(data.contradictions) ? data.contradictions : [];
-    const matches = Array.isArray(data.database_matches) ? data.database_matches : [];
-    if (contradictions.length === 0 && matches.length === 0) {
-      const note = document.createElement("p");
-      note.className = "muted-note";
-      note.textContent = "No matching or contradicting records found in the verified archive.";
-      contraEl.appendChild(note);
-    } else {
-      contradictions.forEach((c) => {
-        const div = document.createElement("div");
-        div.className = "mini-item";
-        div.textContent = `Contradiction: ${c.claim || c.reason || JSON.stringify(c)}`;
-        contraEl.appendChild(div);
-      });
-      matches.forEach((m) => {
-        const div = document.createElement("div");
-        div.className = "mini-item";
-        div.textContent = `Archive match: ${m.claim || m.subject || JSON.stringify(m)}`;
-        contraEl.appendChild(div);
       });
     }
 
@@ -388,8 +346,8 @@
     try {
       const response = await fetch("/api/verify", {
         method: "POST",
-        headers: { ...reviewerHeaders(), "Content-Type": "application/json" },
-        body: JSON.stringify({ claim, archive: $("archive-claim").checked }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ claim }),
         signal: AbortSignal.timeout(120000),
       });
 
@@ -427,180 +385,6 @@
     }
   }
 
-  // Reviewer Desk Functions
-  async function loadDiagnostics() {
-    try {
-      const res = await fetch("/api/diagnostics", { headers: reviewerHeaders() });
-      if (!res.ok) return;
-      const d = await res.json();
-      $("diag-success-rate").textContent = d.success_rate ?? "Unavailable";
-      $("diag-total-calls").textContent = String(d.total_calls ?? 0);
-      $("diag-fallbacks").textContent = `${d.retries_attempted ?? 0} / ${d.fallback_activations ?? 0}`;
-    } catch {
-      // Ignore diagnostics failure.
-    }
-  }
-
-  function renderGroundTruthTable(records) {
-    const tbody = $("gt-table-body");
-    tbody.replaceChildren();
-    if (records.length === 0) {
-      const tr = document.createElement("tr");
-      const td = document.createElement("td");
-      td.colSpan = 4;
-      td.className = "table-empty";
-      td.textContent = "No matching records found.";
-      tr.appendChild(td);
-      tbody.appendChild(tr);
-      return;
-    }
-
-    records.slice().reverse().forEach((r) => {
-      const tr = document.createElement("tr");
-      const idCell = document.createElement("td");
-      idCell.textContent = String(r.id);
-      const subjCell = document.createElement("td");
-      subjCell.textContent = r.subject || "General";
-      const claimCell = document.createElement("td");
-      claimCell.textContent = r.claim || "";
-      const statusCell = document.createElement("td");
-      const badge = document.createElement("span");
-      badge.className = "status-supported";
-      badge.textContent = r.verification_status || "VERIFIED";
-      statusCell.appendChild(badge);
-      tr.append(idCell, subjCell, claimCell, statusCell);
-      tbody.appendChild(tr);
-    });
-  }
-
-  async function loadGroundTruth() {
-    try {
-      const res = await fetch("/api/ground-truth", { headers: reviewerHeaders() });
-      if (!res.ok) throw new Error(res.status === 401 ? "Invalid reviewer token." : "Reviewer access unavailable.");
-      const records = await res.json();
-      cachedGroundTruth = Array.isArray(records) ? records : [];
-      $("gt-count").textContent = String(cachedGroundTruth.length);
-      filterGroundTruth();
-    } catch (err) {
-      const tbody = $("gt-table-body");
-      tbody.replaceChildren();
-      const tr = document.createElement("tr");
-      const td = document.createElement("td");
-      td.colSpan = 4;
-      td.className = "table-empty";
-      td.textContent = err.message;
-      tr.appendChild(td);
-      tbody.appendChild(tr);
-    }
-  }
-
-  function filterGroundTruth() {
-    const q = ($("gt-search").value || "").trim().toLowerCase();
-    if (!q) {
-      renderGroundTruthTable(cachedGroundTruth);
-      return;
-    }
-    const filtered = cachedGroundTruth.filter((r) =>
-      `${r.id} ${r.subject || ""} ${r.claim || ""} ${r.verification_status || ""}`.toLowerCase().includes(q)
-    );
-    renderGroundTruthTable(filtered);
-  }
-
-  async function loadFlaggedClaims() {
-    const listEl = $("flagged-list");
-    listEl.replaceChildren();
-    try {
-      const res = await fetch("/api/flagged", { headers: reviewerHeaders() });
-      if (!res.ok) throw new Error(res.status === 401 ? "Invalid reviewer token." : "Reviewer access unavailable.");
-      const items = await res.json();
-      const pending = Array.isArray(items) ? items.filter((i) => i.status === "PENDING_REVIEW") : [];
-
-      if (pending.length === 0) {
-        const note = document.createElement("p");
-        note.className = "muted-note";
-        note.textContent = "No pending conflicts in the review queue.";
-        listEl.appendChild(note);
-        return;
-      }
-
-      pending.forEach((item) => {
-        const card = document.createElement("div");
-        card.className = "flagged-card";
-
-        const p1 = document.createElement("p");
-        p1.innerHTML = "";
-        const b1 = document.createElement("strong");
-        b1.textContent = `Flagged #${item.id}: `;
-        p1.append(b1, document.createTextNode(item.claim || ""));
-
-        const p2 = document.createElement("p");
-        const b2 = document.createElement("strong");
-        b2.textContent = "Contradicts: ";
-        p2.append(b2, document.createTextNode(item.contradicting_ground_truth_claim || "Existing record"));
-
-        const p3 = document.createElement("p");
-        const b3 = document.createElement("strong");
-        b3.textContent = "Assessment: ";
-        p3.append(b3, document.createTextNode(item.alpha_assessment || "FLAGGED"));
-
-        const actions = document.createElement("div");
-        actions.className = "flagged-actions";
-
-        const select = document.createElement("select");
-        [
-          ["OVERWRITE_GROUND_TRUTH", "Overwrite ground truth"],
-          ["KEEP_ORIGINAL", "Keep original record"],
-          ["DISCARD", "Discard flagged claim"],
-        ].forEach(([val, text]) => {
-          const opt = document.createElement("option");
-          opt.value = val;
-          opt.textContent = text;
-          select.appendChild(opt);
-        });
-
-        const notes = document.createElement("input");
-        notes.type = "text";
-        notes.placeholder = "Reviewer justification…";
-
-        const submit = document.createElement("button");
-        submit.type = "button";
-        submit.className = "btn btn-small btn-primary";
-        submit.textContent = "Resolve";
-        submit.addEventListener("click", () => resolveConflict(item.id, select.value, notes.value, submit));
-
-        actions.append(select, notes, submit);
-        card.append(p1, p2, p3, actions);
-        listEl.appendChild(card);
-      });
-    } catch (err) {
-      const note = document.createElement("p");
-      note.className = "muted-note";
-      note.textContent = err.message;
-      listEl.appendChild(note);
-    }
-  }
-
-  async function resolveConflict(flagId, action, notes, button) {
-    button.disabled = true;
-    try {
-      const res = await fetch(`/api/flagged/${flagId}/resolve`, {
-        method: "POST",
-        headers: { ...reviewerHeaders(), "Content-Type": "application/json" },
-        body: JSON.stringify({ action, notes }),
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => null);
-        throw new Error(err?.detail || "Resolution failed.");
-      }
-      showToast(`Conflict #${flagId} resolved (${action}).`, "success");
-      loadFlaggedClaims();
-      loadGroundTruth();
-    } catch (err) {
-      showToast(err.message, "error");
-      button.disabled = false;
-    }
-  }
-
   function updateCharCounter() {
     const len = ($("claim-input").value || "").length;
     $("char-counter").textContent = `${len} / 4000`;
@@ -608,13 +392,6 @@
 
   // Event Wiring
   document.addEventListener("DOMContentLoaded", () => {
-    document.querySelectorAll(".nav-tab, [data-tab-trigger]").forEach((el) => {
-      el.addEventListener("click", (e) => {
-        if (el.tagName === "A") e.preventDefault();
-        switchTab(el.dataset.tab || el.dataset.tabTrigger);
-      });
-    });
-
     document.querySelectorAll(".subtab").forEach((btn) => {
       btn.addEventListener("click", () => switchSubtab(btn.dataset.subtab));
     });
@@ -658,30 +435,11 @@
       }
     });
 
-    $("archive-claim").addEventListener("change", () => {
-      $("archive-badge").hidden = !$("archive-claim").checked;
-    });
-
     $("clear-history-btn").addEventListener("click", () => {
       localStorage.removeItem(HISTORY_KEY);
       renderHistory();
       showToast("Session history cleared.");
     });
-
-    $("load-all-reviewer-btn").addEventListener("click", () => {
-      if (!($("reviewer-token").value || "").trim()) {
-        showToast("Enter your reviewer token first.", "error");
-        $("reviewer-token").focus();
-        return;
-      }
-      loadDiagnostics();
-      loadFlaggedClaims();
-      loadGroundTruth();
-    });
-
-    $("refresh-flagged-btn").addEventListener("click", loadFlaggedClaims);
-    $("refresh-gt-btn").addEventListener("click", loadGroundTruth);
-    $("gt-search").addEventListener("input", filterGroundTruth);
 
     $("theme-toggle").addEventListener("click", () => {
       const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";

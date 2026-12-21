@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 import os
-from sqlalchemy import create_engine, event, text
+from sqlalchemy import create_engine, event, select, text
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from backend.database.models import Base
+from backend.database.models import Base, FlaggedClaim, GroundTruth, SearchEvidence
 
 DEFAULT_DATABASE_URL = "sqlite:///./ground_truth.db"
 
@@ -14,7 +15,12 @@ _session_factory = None
 
 
 def get_database_url() -> str:
-    return normalize_database_url(os.environ.get("DATABASE_URL", DEFAULT_DATABASE_URL))
+    configured_url = os.environ.get("DATABASE_URL", "").strip()
+    if os.environ.get("RENDER") == "true" and (
+        not configured_url or make_url(normalize_database_url(configured_url)).get_backend_name() != "postgresql"
+    ):
+        raise RuntimeError("Set DATABASE_URL to persistent PostgreSQL before deploying to Render.")
+    return normalize_database_url(configured_url or DEFAULT_DATABASE_URL)
 
 
 def normalize_database_url(url: str) -> str:
@@ -29,9 +35,12 @@ def get_engine(db_url: str | None = None):
     if _engine is not None and (db_url is None or str(_engine.url) == url):
         return _engine
 
-    connect_args = {"check_same_thread": False} if url.startswith("sqlite") else {}
+    backend = make_url(url).get_backend_name()
+    connect_args = {"check_same_thread": False} if backend == "sqlite" else {}
     if url in ("sqlite://", "sqlite:///:memory:"):
         eng = create_engine(url, connect_args=connect_args, poolclass=StaticPool)
+    elif backend == "postgresql":
+        eng = create_engine(url, connect_args={"connect_timeout": 5}, pool_pre_ping=True)
     else:
         eng = create_engine(url, connect_args=connect_args)
 
@@ -71,3 +80,9 @@ def get_session_factory(engine=None) -> sessionmaker[Session]:
     if engine is None:
         _session_factory = sf
     return sf
+
+
+def check_database() -> None:
+    with get_engine().connect() as connection:
+        for table in (GroundTruth.__table__, FlaggedClaim.__table__, SearchEvidence.__table__):
+            connection.execute(select(table).limit(0))

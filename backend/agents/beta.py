@@ -99,8 +99,11 @@ class BetaAgent:
         if not state.get("persist", True):
             return {
                 **state,
-                "decision": "REVIEW_ONLY",
-                "decision_reason": "Public verification does not write to the reviewer database.",
+                "decision": "PUBLIC_CHECK",
+                "decision_reason": (
+                    "Sources are available for repeat checks."
+                    if state.get("search_results") else "No sources were available to save for a repeat check."
+                ),
             }
 
         history: list[HistoryEntry] = list(state["history"])

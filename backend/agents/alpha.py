@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Optional
 
+from backend.database.evidence import find_evidence, save_evidence
 from backend.graph.state import HistoryEntry, InvestigationState
 from backend.llm.client import GeminiClient, LLMClient, get_llm_client
 from backend.llm.prompts import (
@@ -177,31 +178,17 @@ class AlphaAgent:
         )
 
         # 3. Retrieve External Evidence
-        all_results: list[SearchResult] = []
-        tool_to_use = self._search_tool or get_default_search_tool()
-        completed = 0
-        for query in queries:
-            try:
-                all_results.extend(tool_to_use.search(query, max_results=self._max_results))
-                completed += 1
-            except Exception:
-                logger.warning("An evidence query failed.")
-        if queries and not completed:
-            raise RuntimeError("Evidence search was unavailable.")
-
-        # Deduplicate search results by URL or title
-        seen_keys = set()
-        deduped_results: list[SearchResult] = []
-        for r in all_results:
-            key = r.get("source") or r.get("title")
-            if key not in seen_keys:
-                seen_keys.add(key)
-                deduped_results.append(r)
-
+        reuse_evidence = state.get("reuse_evidence", False)
+        saved = find_evidence(claim) if reuse_evidence else []
+        deduped_results = [SearchResult(result) for result in saved] if saved else self._search(queries)
+        if reuse_evidence and not saved and deduped_results:
+            save_evidence(claim, deduped_results)
+        evidence_action = "reuse_evidence" if saved else "execute_search"
         self._add_history(
             history,
-            "execute_search",
-            f"Retrieved {len(deduped_results)} unique search result(s).",
+            evidence_action,
+            f"Reused {len(saved)} saved source(s) for this claim."
+            if saved else f"Retrieved {len(deduped_results)} unique search result(s).",
         )
 
         # 4. Evaluate Evidence (LLM-driven with heuristic fallback)
@@ -234,10 +221,35 @@ class AlphaAgent:
             "assessment": eval_data["assessment"],
             "missing_information": missing,
             "search_results": [dict(r) for r in deduped_results],
+            "evidence_reused": bool(saved),
             "verification_report": report,
             "confidence": confidence,
             "history": history,
         }
+
+    def _search(self, queries: list[str]) -> list[SearchResult]:
+        all_results: list[SearchResult] = []
+        tool_to_use = self._search_tool or get_default_search_tool()
+        completed = 0
+        for query in queries:
+            try:
+                all_results.extend(tool_to_use.search(query, max_results=self._max_results))
+                completed += 1
+            except Exception:
+                logger.warning("An evidence query failed.")
+        if queries and not completed:
+            raise RuntimeError("Evidence search was unavailable.")
+
+        # Deduplicate search results by URL or title
+        seen_keys = set()
+        deduped_results: list[SearchResult] = []
+        for r in all_results:
+            key = r.get("source") or r.get("title")
+            if key not in seen_keys:
+                seen_keys.add(key)
+                deduped_results.append(r)
+
+        return deduped_results
 
     def _add_history(self, history: list[HistoryEntry], action: str, detail: str) -> None:
         history.append(

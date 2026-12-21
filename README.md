@@ -2,7 +2,7 @@
 
 Live demo: **https://sentinelproof.onrender.com**
 
-Sentinels searches for source evidence and produces a claim assessment, confidence estimate and links to retrieved sources. The reviewer workspace controls whether a verified claim enters the archival workflow. Public verification leaves the database untouched.
+Sentinels searches for source evidence and produces a claim assessment, confidence estimate and links to retrieved sources. The website is open to visitors. It saves web sources for repeat checks of the same claim for up to 24 hours and evaluates the evidence each time.
 
 ## Preview
 
@@ -14,7 +14,7 @@ Sentinels searches for source evidence and produces a claim assessment, confiden
 
 Use Python 3.12 and install requirements in a virtual environment. Copy .env.example to .env and set GEMINI_API_KEY. Exa and Tavily are optional alternate search providers. Start the service with python -m uvicorn backend.main:app and open http://127.0.0.1:8000/.
 
-Configure SENTINELS_ADMIN_TOKEN to enable the reviewer workspace. Enter that token in the reviewer form when refreshing records or allowing archival. API clients can use X-Reviewer-Token or Bearer authentication in local mode. Confidence is an estimate from the evaluation workflow.
+Confidence is an estimate from the evaluation workflow. The evidence cache uses a digest of the claim with normalized whitespace and does not store the original submission as a cache field. The Ground Truth archive and flagged queue are separate. If needed, configure `SENTINELS_ADMIN_TOKEN` to enable legacy editorial API access for trusted operators.
 
 ## Deployment
 
@@ -33,8 +33,12 @@ Set the runtime variables above in an ignored .env file first.
 
 The local port mapping is for manual review. On a hosting service, pass the same variables through the secrets dashboard and terminate HTTPS at the host.
 
-## Deploy directly on a hosting service
+## Deploy on Render without Docker
 
-Use Python 3.12. Install with pip install -r requirements.txt. Use python -m uvicorn backend.main:app --host 0.0.0.0 --port $PORT as the start command on a shell-based host. Set APP_ENV=production, configure provider keys and a reviewer token, and set DATABASE_URL to a PostgreSQL URL or to SQLite on a durable writable volume. Use a single service instance with SQLite. Health path: /api/health.
+Use the Python runtime in `render.yaml`. The build command is `pip install -r requirements.txt`. The start command is `python -m uvicorn backend.main:app --host 0.0.0.0 --port $PORT`. Set provider keys and a persistent PostgreSQL `DATABASE_URL` in Render's environment settings. Set `SENTINELS_ADMIN_TOKEN` only if the legacy editorial API is needed. The website requires no credentials. `/api/health` checks database access and returns HTTP 503 if its tables cannot be read.
 
-On Render Free, the default SQLite file lives on an ephemeral filesystem. Set DATABASE_URL to a persistent PostgreSQL service before relying on the reviewer archive. Existing SQLite data requires a separate export and import. Ordinary read-only claim verification can run without a persistent reviewer database. [Render free service limits](https://render.com/docs/free)
+Keep a verified snapshot of any existing archive before replacing the database configuration or restarting the old service. Render Free local files are ephemeral and free Render PostgreSQL expires after 30 days. [Render free service limits](https://render.com/docs/free)
+
+For an archive currently in SQLite, export a consistent backup from the running source database. Run `python -m backend.database.migrate_sqlite path/to/backup.db` to validate the snapshot and count its rows. Configure the target `DATABASE_URL` in your environment and repeat with `--apply` to copy into empty PostgreSQL archive tables. The script verifies the imported rows and aborts if either destination archive table already has data.
+
+After the database is in place, verify a claim with web sources and confirm the response has `evidence_reused: false`. Restart the service, submit the same claim within 24 hours and check that `evidence_reused: true` and the source links match.
