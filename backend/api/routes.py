@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import os
+import secrets
 import uuid
 from typing import Any, Optional
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
 from backend.database.repository import GroundTruthRepository
@@ -14,8 +17,24 @@ router = APIRouter(prefix="/api", tags=["Verification & Knowledge Management"])
 repo = GroundTruthRepository()
 
 
+reviewer_auth = HTTPBearer(auto_error=False)
+
+
+def require_reviewer(
+    credentials: HTTPAuthorizationCredentials | None = Depends(reviewer_auth),
+    x_reviewer_token: str | None = Header(default=None),
+) -> None:
+    expected = os.environ.get("SENTINELS_ADMIN_TOKEN")
+    if not expected:
+        raise HTTPException(status_code=503, detail="Reviewer access is disabled.")
+    supplied = x_reviewer_token or (credentials.credentials if credentials else "")
+    if not supplied or not secrets.compare_digest(supplied.encode(), expected.encode()):
+        raise HTTPException(status_code=401, detail="Reviewer authorization required.", headers={"WWW-Authenticate": "Bearer"})
+
+
 class VerifyRequest(BaseModel):
-    claim: str = Field(..., description="The unverified claim string to investigate")
+    claim: str = Field(..., max_length=4000, description="The unverified claim string to investigate")
+    archive: bool = False
 
 
 class VerifyResponse(BaseModel):
@@ -74,13 +93,19 @@ def health_check() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@router.get("/diagnostics")
+@router.get("/diagnostics", dependencies=[Depends(require_reviewer)])
 def get_diagnostics() -> dict[str, Any]:
     return llm_diagnostics.get_summary()
 
 
 @router.post("/verify", response_model=VerifyResponse)
-def verify_claim(request: VerifyRequest) -> dict[str, Any]:
+def verify_claim(
+    request: VerifyRequest,
+    credentials: HTTPAuthorizationCredentials | None = Depends(reviewer_auth),
+    x_reviewer_token: str | None = Header(default=None),
+) -> dict[str, Any]:
+    if request.archive:
+        require_reviewer(credentials, x_reviewer_token)
     cleaned_claim = request.claim.strip()
     if not cleaned_claim:
         raise HTTPException(
@@ -89,18 +114,19 @@ def verify_claim(request: VerifyRequest) -> dict[str, Any]:
         )
 
     initial_state = create_initial_state(cleaned_claim, str(uuid.uuid4()))
+    initial_state["persist"] = request.archive
     try:
         final_state = compiled_graph.invoke(initial_state)
-    except (ValueError, RuntimeError) as err:
+    except (ValueError, RuntimeError):
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(err),
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Claim verification could not complete. Check the configured evidence providers and retry.",
         )
 
     return final_state
 
 
-@router.get("/ground-truth", response_model=list[GroundTruthItem])
+@router.get("/ground-truth", dependencies=[Depends(require_reviewer)], response_model=list[GroundTruthItem])
 def get_ground_truth() -> list[dict[str, Any]]:
     records = repo.get_all()
     return [
@@ -110,7 +136,7 @@ def get_ground_truth() -> list[dict[str, Any]]:
             "subject": r.subject,
             "claim": r.claim,
             "verification_status": r.verification_status,
-            "confidence": getattr(r, "confidence", 1.0) or 1.0,
+            "confidence": r.confidence,
             "evidence": r.evidence,
             "created_at": r.created_at.isoformat() if hasattr(r, "created_at") and r.created_at else "",
             "updated_at": r.updated_at.isoformat() if hasattr(r, "updated_at") and r.updated_at else "",
@@ -119,7 +145,7 @@ def get_ground_truth() -> list[dict[str, Any]]:
     ]
 
 
-@router.get("/flagged", response_model=list[FlaggedClaimItem])
+@router.get("/flagged", dependencies=[Depends(require_reviewer)], response_model=list[FlaggedClaimItem])
 def get_flagged_claims() -> list[dict[str, Any]]:
     """Retrieve all claims queued for human review due to contradiction with Ground Truth."""
     records = repo.get_all_flagged()
@@ -142,7 +168,7 @@ def get_flagged_claims() -> list[dict[str, Any]]:
     ]
 
 
-@router.post("/flagged/{flag_id}/resolve", response_model=FlaggedClaimItem)
+@router.post("/flagged/{flag_id}/resolve", dependencies=[Depends(require_reviewer)], response_model=FlaggedClaimItem)
 def resolve_flagged_claim(flag_id: int, request: ResolveFlaggedRequest) -> dict[str, Any]:
     """Resolve a flagged contradiction conflict with human editor override."""
     valid_actions = {"OVERWRITE_GROUND_TRUTH", "KEEP_ORIGINAL", "DISCARD"}
@@ -152,7 +178,10 @@ def resolve_flagged_claim(flag_id: int, request: ResolveFlaggedRequest) -> dict[
             detail=f"Invalid action '{request.action}'. Valid options: {sorted(valid_actions)}",
         )
 
-    resolved = repo.resolve_flagged_claim(flag_id, request.action, request.notes)
+    try:
+        resolved = repo.resolve_flagged_claim(flag_id, request.action, request.notes)
+    except ValueError as err:
+        raise HTTPException(status_code=409, detail=str(err)) from err
     if not resolved:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

@@ -15,6 +15,7 @@ class HistoryEntry(TypedDict):
 class InvestigationState(TypedDict):
     claim_id: str
     claim: str
+    persist: bool
     subject: Optional[str]
     assessment: Optional[str]
     missing_information: list[str]
@@ -32,6 +33,7 @@ def create_initial_state(claim: str, claim_id: Optional[str] = None) -> Investig
     return {
         "claim_id": claim_id or str(uuid.uuid4()),
         "claim": claim,
+        "persist": True,
         "subject": None,
         "assessment": None,
         "missing_information": [],

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import os
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -29,6 +29,12 @@ def get_engine(db_url: str | None = None):
     else:
         eng = create_engine(url, connect_args=connect_args)
 
+    if eng.dialect.name == "sqlite":
+        @event.listens_for(eng, "connect")
+        def configure_sqlite(connection, _):
+            connection.execute("PRAGMA foreign_keys=ON")
+            connection.execute("PRAGMA busy_timeout=5000")
+
     if db_url is None:
         _engine = eng
     return eng
@@ -39,19 +45,14 @@ def init_db(engine=None) -> None:
     Base.metadata.create_all(bind=eng)
 
     # SQLite lightweight column migration for existing database files
-    url = str(eng.url)
-    if "sqlite" in url and ":memory:" not in url:
-        with eng.connect() as conn:
-            try:
-                result = conn.execute(text("PRAGMA table_info(ground_truth)")).fetchall()
-                col_names = {row[1] for row in result}
-                if "confidence" not in col_names:
-                    conn.execute(text("ALTER TABLE ground_truth ADD COLUMN confidence FLOAT"))
-                if "updated_at" not in col_names:
-                    conn.execute(text("ALTER TABLE ground_truth ADD COLUMN updated_at DATETIME"))
-                conn.commit()
-            except Exception:
-                pass
+    if eng.dialect.name == "sqlite" and eng.url.database not in (None, "", ":memory:"):
+        with eng.begin() as conn:
+            conn.exec_driver_sql("BEGIN IMMEDIATE")
+            columns = {row[1] for row in conn.execute(text("PRAGMA table_info(ground_truth)"))}
+            if "confidence" not in columns:
+                conn.execute(text("ALTER TABLE ground_truth ADD COLUMN confidence FLOAT"))
+            if "updated_at" not in columns:
+                conn.execute(text("ALTER TABLE ground_truth ADD COLUMN updated_at DATETIME"))
 
 
 def get_session_factory(engine=None) -> sessionmaker[Session]:

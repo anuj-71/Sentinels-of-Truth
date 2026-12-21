@@ -1,11 +1,15 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+import os
+from secrets import compare_digest
 from pathlib import Path
 from dotenv import load_dotenv
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.security.utils import get_authorization_scheme_param
+from base64 import b64decode
+from binascii import Error as Base64Error
+from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
 load_dotenv()
@@ -26,13 +30,30 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:8000", "http://127.0.0.1:8000"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+access_password = os.getenv("DEPLOY_ACCESS_PASSWORD")
+if os.getenv("APP_ENV") == "production" and not access_password:
+    raise RuntimeError("Set DEPLOY_ACCESS_PASSWORD before starting Sentinels in production.")
+
+
+@app.middleware("http")
+async def require_deployment_access(request, call_next):
+    if not access_password or request.url.path == "/api/health":
+        return await call_next(request)
+    scheme, value = get_authorization_scheme_param(request.headers.get("Authorization"))
+    try:
+        authorized = scheme.lower() == "basic" and compare_digest(
+            b64decode(value, validate=True), f"sentinels:{access_password}".encode()
+        )
+    except (Base64Error, ValueError):
+        authorized = False
+    if authorized:
+        return await call_next(request)
+    return PlainTextResponse(
+        "Sign in to Sentinels of Truth.",
+        status_code=401,
+        headers={"WWW-Authenticate": 'Basic realm="Sentinels of Truth"'},
+    )
+
 
 app.include_router(router)
 

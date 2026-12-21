@@ -179,12 +179,15 @@ class AlphaAgent:
         # 3. Retrieve External Evidence
         all_results: list[SearchResult] = []
         tool_to_use = self._search_tool or get_default_search_tool()
+        completed = 0
         for query in queries:
             try:
-                results = tool_to_use.search(query, max_results=self._max_results)
-                all_results.extend(results)
-            except Exception as e:
-                logger.warning(f"Search query '{query}' failed: {e}")
+                all_results.extend(tool_to_use.search(query, max_results=self._max_results))
+                completed += 1
+            except Exception:
+                logger.warning("An evidence query failed.")
+        if queries and not completed:
+            raise RuntimeError("Evidence search was unavailable.")
 
         # Deduplicate search results by URL or title
         seen_keys = set()
@@ -202,7 +205,8 @@ class AlphaAgent:
         )
 
         # 4. Evaluate Evidence (LLM-driven with heuristic fallback)
-        eval_data = self._evaluate_evidence(components, deduped_results)
+        eval_data = (self._evaluate_evidence(components, deduped_results) if deduped_results
+                     else self._evaluate_evidence_fallback(components, []))
         self._add_history(
             history,
             "evaluate_evidence",
@@ -591,7 +595,7 @@ class AlphaAgent:
                 return "  None found."
             lines = []
             for r in items:
-                quote = f" — \"{r.get('quote')}\"" if r.get("quote") else ""
+                quote = f": \"{r.get('quote')}\"" if r.get("quote") else ""
                 lines.append(f"  - {r.get('title', 'No title')} ({r.get('source', 'Unknown')}){quote}")
             return "\n".join(lines)
 

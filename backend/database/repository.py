@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from typing import Optional
-from sqlalchemy import or_
+from sqlalchemy import or_, text
 from sqlalchemy.orm import Session
 
 from backend.database.connection import get_session_factory, init_db
@@ -169,9 +169,18 @@ class GroundTruthRepository:
         - 'DISCARD': Discards the flagged claim.
         """
         with self.get_session() as session:
-            flagged = session.query(FlaggedClaim).filter(FlaggedClaim.id == flag_id).first()
+            if session.get_bind().dialect.name == "sqlite":
+                session.execute(text("BEGIN IMMEDIATE"))
+            flagged = (
+                session.query(FlaggedClaim)
+                .filter(FlaggedClaim.id == flag_id)
+                .with_for_update()
+                .first()
+            )
             if not flagged:
                 return None
+            if flagged.status != "PENDING_REVIEW":
+                raise ValueError("This claim has already been resolved.")
 
             now = datetime.now(timezone.utc)
             flagged.reviewer_notes = reviewer_notes
@@ -181,18 +190,21 @@ class GroundTruthRepository:
                 flagged.status = "RESOLVED_OVERWRITE"
                 if flagged.contradicting_ground_truth_id:
                     gt = session.query(GroundTruth).filter(GroundTruth.id == flagged.contradicting_ground_truth_id).first()
-                    if gt:
-                        gt.claim = flagged.claim
-                        gt.subject = flagged.subject
-                        gt.evidence = flagged.alpha_report
-                        gt.updated_at = now
+                    if gt is None:
+                        raise ValueError("The conflicting record no longer exists.")
+                    gt.claim = flagged.claim
+                    gt.subject = flagged.subject
+                    gt.verification_status = flagged.alpha_assessment
+                    gt.evidence = flagged.alpha_report
+                    gt.confidence = None
+                    gt.updated_at = now
                 else:
                     # Insert as new ground truth
                     new_gt = GroundTruth(
                         claim_id=flagged.claim_id,
                         subject=flagged.subject,
                         claim=flagged.claim,
-                        verification_status="SUPPORTED",
+                        verification_status=flagged.alpha_assessment,
                         evidence=flagged.alpha_report,
                         created_at=now,
                     )
