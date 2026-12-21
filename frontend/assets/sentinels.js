@@ -433,7 +433,7 @@
       const res = await fetch("/api/diagnostics", { headers: reviewerHeaders() });
       if (!res.ok) return;
       const d = await res.json();
-      $("diag-success-rate").textContent = d.success_rate ?? "—";
+      $("diag-success-rate").textContent = d.success_rate ?? "Unavailable";
       $("diag-total-calls").textContent = String(d.total_calls ?? 0);
       $("diag-fallbacks").textContent = `${d.retries_attempted ?? 0} / ${d.fallback_activations ?? 0}`;
     } catch {
@@ -682,6 +682,13 @@
     $("refresh-flagged-btn").addEventListener("click", loadFlaggedClaims);
     $("refresh-gt-btn").addEventListener("click", loadGroundTruth);
     $("gt-search").addEventListener("input", filterGroundTruth);
+
+    $("theme-toggle").addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      if (next === "dark") document.documentElement.dataset.theme = "dark";
+      else delete document.documentElement.dataset.theme;
+      try { localStorage.setItem("sentinels_theme", next); } catch { /* ignore */ }
+    });
 
     renderHistory();
     updateCharCounter();
