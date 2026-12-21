@@ -1,6 +1,13 @@
 # Sentinels of Truth
 
+Live demo: **https://sentinelproof.onrender.com**
+
 Sentinels searches for source evidence and produces a claim assessment, confidence estimate and links to retrieved sources. The reviewer workspace controls whether a verified claim enters the archival workflow. Public verification leaves the database untouched.
+
+## Preview
+
+![Sentinels of Truth — Desktop](docs/screenshots/desktop-home.png)
+![Sentinels of Truth — Live Verification](docs/screenshots/desktop-result.png)
 
 ## Local setup
 

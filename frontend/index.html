@@ -3,95 +3,382 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sentinels of Truth | Evidence review</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/assets/sentinels.css">
+  <title>Sentinels of Truth — Evidence Verification Desk</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%237a2326'/%3E%3Cpath d='M16 25s6-3 6-7.5V10l-6-2.5L10 10v7.5C10 22 16 25 16 25z' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='m13 16 2 2 4-4' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <meta name="description" content="Multi-agent claim verification with live web citations, contradiction detection, and reviewer-gated archival." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/assets/sentinels.css" />
 </head>
 <body>
-  <main class="container">
-    <header class="masthead"><h1>Sentinels of Truth</h1><p>Trace a claim to its sources, then review what the evidence supports.</p></header>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#investigate" data-tab-trigger="investigate">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>Sentinels of Truth</strong>
+          <small>Evidence Verification Desk</small>
+        </span>
+      </a>
 
-    <div class="evidence-workbench"><section class="evidence-canvas" aria-labelledby="claim-heading">
-    <h2 id="claim-heading">Investigate a claim</h2>
-    <form id="claim-form"><div class="form-group">
-      <label for="claim-input">Claim</label>
-      <textarea id="claim-input" rows="4" maxlength="4000" required placeholder="ISRO launched Chandrayaan-3 on July 14, 2023."></textarea>
+      <nav class="topbar-nav" aria-label="Primary">
+        <button type="button" class="nav-tab active" data-tab="investigate" id="tab-investigate" aria-pressed="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span>Investigate</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="reviewer" id="tab-reviewer" aria-pressed="false">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg>
+          <span>Reviewer Desk</span>
+        </button>
+      </nav>
+
+      <div class="service-status" id="service-status" role="status" aria-live="polite" data-state="checking">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="service-status-label">Checking service</span>
+      </div>
     </div>
-    <button id="verify-btn" type="submit">Check evidence</button>
-    </form>
-    <p id="claim-error" role="alert" hidden></p>
-    <span id="loading-indicator" role="status" style="display:none; margin-left: 10px; color: #666;">Investigating claim...</span>
+  </header>
 
-    <!-- SECTION 2: VERIFICATION RESULT -->
-    <div id="result-container" aria-live="polite" style="display:none;" class="result-box">
-      <div class="result-item">
-        <span class="result-label">Claim</span>
-        <span id="res-claim"></span>
-      </div>
-      <div class="result-item">
-        <span class="result-label">Subject</span>
-        <span id="res-subject"></span>
-      </div>
-      <div class="result-item">
-        <span class="result-label">Verification Finding:</span>
-        <span id="res-assessment"></span>
-      </div>
-      <div class="result-item">
-        <span class="result-label">Confidence estimate</span>
-        <span id="res-confidence"></span>
-      </div>
-      <div class="result-item">
-        <span class="result-label">Record action</span>
-        <span id="res-decision"></span>
-      </div>
-      <div class="result-item">
-        <span class="result-label">Reason</span>
-        <span id="res-reason"></span>
-      </div>
-      <h3>Retrieved sources</h3><ul id="res-sources"></ul>
-      <div class="result-item" style="margin-top: 10px;">
-        <label>Evidence report</label>
-        <pre id="res-report"></pre>
-      </div>
+  <main class="shell">
+    <!-- Toast container -->
+    <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Cold start notice -->
+    <div id="cold-start-banner" class="notice-banner" role="status" hidden>
+      <span class="spinner" aria-hidden="true"></span>
+      <span>The verification server is waking up from idle (Render Free typically takes 30–55s). Your request will continue automatically.</span>
     </div>
 
-    </section><aside class="evidence-rail"><section class="review-guide"><h2>Read the finding</h2><dl><dt>Assessment</dt><dd>What the retrieved evidence supports or contradicts.</dd><dt>Sources</dt><dd>Links returned by the evidence search.</dd><dt>Record action</dt><dd>Whether a reviewer allowed this claim into the archive workflow.</dd></dl></section><details class="reviewer-tools">
-      <summary>Reviewer workspace</summary>
-      <label for="reviewer-token">Reviewer access token</label>
-      <input id="reviewer-token" type="password" autocomplete="off">
-      <label class="archive-control"><input id="archive-claim" type="checkbox" form="claim-form"> Allow the archival workflow for the next verification</label>
-    <!-- SECTION 2: HUMAN REVIEW CONFLICT RESOLUTION QUEUE -->
-    <h2>Review queue</h2>
-    <p style="font-size: 0.9rem; color: #555;">Claims that contradict existing Ground Truth records are held here for editorial resolution.</p>
-    <button class="btn-secondary" onclick="loadFlaggedClaims()">Refresh Queue</button>
-    <div id="flagged-list" style="margin-top: 12px;">
-      <p style="color: #777;">Refresh the queue after signing in as a reviewer.</p>
-    </div>
-    <!-- SECTION 3: GROUND TRUTH KNOWLEDGE BASE (SQLITE) -->
-    <h2>Verified records</h2>
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-      <span style="font-size: 0.95rem; font-weight: bold;">Current Records in SQLite: <span id="gt-count" style="color: #0056b3;">0</span></span>
-      <button class="btn-secondary" onclick="loadGroundTruth()">Refresh Database</button>
-    </div>
-    <div style="overflow-x: auto; max-height: 280px; overflow-y: auto; border: 1px solid #ddd; border-radius: 4px;">
-      <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
-        <thead>
-          <tr style="background: #f0f4f8; border-bottom: 2px solid #ccc; text-align: left;">
-            <th style="padding: 6px 10px;">ID</th>
-            <th style="padding: 6px 10px;">Subject</th>
-            <th style="padding: 6px 10px;">Verified Claim</th>
-            <th style="padding: 6px 10px;">Status</th>
-          </tr>
-        </thead>
-        <tbody id="gt-table-body">
-          <tr><td colspan="4" style="padding: 8px; text-align: center; color: #777;">Refresh the records after signing in as a reviewer.</td></tr>
-        </tbody>
-      </table>
-    </div>
-    </details></aside></div>
+    <!-- VIEW 1: PUBLIC CLAIM INVESTIGATION -->
+    <section id="view-investigate" class="view active" aria-labelledby="investigate-heading">
+      <div class="page-intro">
+        <div>
+          <p class="eyebrow">Public Fact-Verification</p>
+          <h1 id="investigate-heading">Trace claims to verifiable evidence.</h1>
+          <p class="lead">Submit any factual statement to retrieve live web citations, cross-check contradictions, and generate a structured verdict. Public checks are strictly read-only.</p>
+        </div>
+        <div class="intro-badges">
+          <span class="meta-pill">Read-only by default</span>
+          <span class="meta-pill">Live citations</span>
+        </div>
+      </div>
+
+      <div class="workspace-grid">
+        <!-- Main Column -->
+        <div class="workspace-main">
+          <!-- Claim Composer Card -->
+          <section class="panel composer-panel" aria-label="Claim submission">
+            <form id="claim-form" novalidate>
+              <div class="composer-header">
+                <label for="claim-input" class="field-label">Factual claim to verify</label>
+                <span class="char-counter" id="char-counter">0 / 4000</span>
+              </div>
+
+              <textarea
+                id="claim-input"
+                rows="3"
+                maxlength="4000"
+                required
+                placeholder="Enter a factual claim — e.g. NASA Apollo 11 landed on the Moon in July 1969."
+              ></textarea>
+
+              <div class="example-row" aria-label="Example claims">
+                <span class="example-label">Try an example:</span>
+                <button type="button" class="example-chip" data-claim="NASA Apollo 11 landed on the Moon in July 1969.">Apollo 11 Moon landing</button>
+                <button type="button" class="example-chip" data-claim="ISRO launched Chandrayaan-3 on July 14, 2023.">Chandrayaan-3 launch</button>
+                <button type="button" class="example-chip" data-claim="The Great Wall of China is visible from the Moon with the naked eye.">Great Wall myth</button>
+              </div>
+
+              <div class="composer-footer">
+                <div class="composer-hint">
+                  <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to verify
+                  <span id="archive-badge" class="archive-pill" hidden>Archive enabled</span>
+                </div>
+                <div class="composer-actions">
+                  <button type="button" id="clear-btn" class="btn btn-ghost">Clear</button>
+                  <button type="submit" id="verify-btn" class="btn btn-primary">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    <span id="verify-btn-label">Verify Claim</span>
+                  </button>
+                </div>
+              </div>
+            </form>
+
+            <div id="claim-error" class="inline-error" role="alert" hidden>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              <span id="claim-error-text"></span>
+              <button type="button" id="retry-btn" class="btn btn-small btn-ghost">Retry</button>
+            </div>
+          </section>
+
+          <!-- Progress & Skeleton Loader -->
+          <section id="loading-panel" class="panel loading-panel" role="status" aria-live="polite" hidden>
+            <div class="loading-top">
+              <div class="loading-title">
+                <span class="spinner spinner-accent" aria-hidden="true"></span>
+                <span>Investigating claim against live sources…</span>
+              </div>
+              <span class="mono-meta" id="loading-elapsed">0s</span>
+            </div>
+
+            <ol class="progress-steps" aria-label="Verification stages">
+              <li class="progress-step active" data-step="0"><span class="step-dot"></span><span>Parsing claim structure</span></li>
+              <li class="progress-step" data-step="1"><span class="step-dot"></span><span>Retrieving web evidence</span></li>
+              <li class="progress-step" data-step="2"><span class="step-dot"></span><span>Checking contradictions</span></li>
+              <li class="progress-step" data-step="3"><span class="step-dot"></span><span>Synthesizing verdict</span></li>
+            </ol>
+
+            <div class="skeleton-grid" aria-hidden="true">
+              <div class="skeleton skeleton-title"></div>
+              <div class="skeleton skeleton-line"></div>
+              <div class="skeleton skeleton-line short"></div>
+              <div class="skeleton-cards">
+                <div class="skeleton skeleton-card"></div>
+                <div class="skeleton skeleton-card"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Empty State (before first verification) -->
+          <section id="empty-state" class="panel empty-state">
+            <div class="empty-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            </div>
+            <h2>No verification loaded yet</h2>
+            <p>Submit a claim above or pick an example to see the live verdict, confidence gauge, source citations, and structured report.</p>
+          </section>
+
+          <!-- Live Result Dashboard -->
+          <section id="result-container" class="result-stack" aria-live="polite" hidden>
+            <!-- Verdict Hero -->
+            <article class="panel verdict-card" id="verdict-card" data-verdict="INCONCLUSIVE">
+              <div class="verdict-main">
+                <div class="verdict-badges">
+                  <span id="res-assessment" class="verdict-badge">INCONCLUSIVE</span>
+                  <span id="res-decision" class="action-badge">REVIEW_ONLY</span>
+                  <span id="res-subject" class="subject-chip">General</span>
+                </div>
+                <h2 id="res-claim" class="verdict-claim"></h2>
+                <p id="res-reason" class="verdict-reason"></p>
+                <div class="verdict-meta-row">
+                  <span class="mono-meta" id="res-claim-id"></span>
+                  <span class="meta-sep" aria-hidden="true">•</span>
+                  <span class="mono-meta" id="res-source-count">0 sources</span>
+                  <span class="meta-sep" aria-hidden="true">•</span>
+                  <span class="mono-meta" id="res-duration"></span>
+                </div>
+              </div>
+
+              <div class="confidence-gauge" aria-label="Confidence estimate">
+                <svg viewBox="0 0 100 100" class="gauge-svg" aria-hidden="true">
+                  <circle class="gauge-track" cx="50" cy="50" r="42"></circle>
+                  <circle class="gauge-fill" id="gauge-fill" cx="50" cy="50" r="42" stroke-dasharray="263.89" stroke-dashoffset="263.89"></circle>
+                </svg>
+                <div class="gauge-center">
+                  <strong id="res-confidence">0%</strong>
+                  <span>confidence</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Result Detail Tabs -->
+            <div class="panel detail-panel">
+              <div class="subtabs" role="tablist" aria-label="Verification details">
+                <button type="button" class="subtab active" role="tab" aria-selected="true" data-subtab="overview">Overview</button>
+                <button type="button" class="subtab" role="tab" aria-selected="false" data-subtab="sources">Sources <span class="tab-count" id="sources-tab-count">0</span></button>
+                <button type="button" class="subtab" role="tab" aria-selected="false" data-subtab="report">Evidence Report</button>
+                <button type="button" class="subtab" role="tab" aria-selected="false" data-subtab="trace">Audit Trace</button>
+              </div>
+
+              <!-- Subtab 1: Overview -->
+              <div class="subtab-panel active" id="subtab-overview" role="tabpanel">
+                <div class="overview-grid">
+                  <div class="info-block">
+                    <h3>Missing Information</h3>
+                    <ul id="res-missing" class="bullet-list"></ul>
+                  </div>
+                  <div class="info-block">
+                    <h3>Database Matches &amp; Contradictions</h3>
+                    <div id="res-contradictions" class="mini-list"></div>
+                  </div>
+                </div>
+                <div class="top-sources-preview">
+                  <div class="section-row">
+                    <h3>Top Cited Sources</h3>
+                    <button type="button" class="link-btn" data-jump-subtab="sources">View all sources →</button>
+                  </div>
+                  <div id="res-sources-preview" class="source-grid compact"></div>
+                </div>
+              </div>
+
+              <!-- Subtab 2: Sources -->
+              <div class="subtab-panel" id="subtab-sources" role="tabpanel" hidden>
+                <div id="res-sources" class="source-grid"></div>
+              </div>
+
+              <!-- Subtab 3: Full Evidence Report -->
+              <div class="subtab-panel" id="subtab-report" role="tabpanel" hidden>
+                <div class="section-row">
+                  <h3>Verification Report</h3>
+                  <button type="button" id="copy-report-btn" class="btn btn-small btn-secondary">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    <span>Copy Report</span>
+                  </button>
+                </div>
+                <pre id="res-report" class="report-pre"></pre>
+              </div>
+
+              <!-- Subtab 4: Execution Trace -->
+              <div class="subtab-panel" id="subtab-trace" role="tabpanel" hidden>
+                <ol id="res-history" class="trace-list"></ol>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Side Rail -->
+        <aside class="workspace-rail" aria-label="Verification guide and session history">
+          <section class="panel rail-card">
+            <h2>How It Works</h2>
+            <ol class="how-list">
+              <li>
+                <span class="how-num">01</span>
+                <div>
+                  <strong>Claim extraction</strong>
+                  <p>Breaks the statement into subject, action, timeframe, and verifiable facets.</p>
+                </div>
+              </li>
+              <li>
+                <span class="how-num">02</span>
+                <div>
+                  <strong>Live evidence retrieval</strong>
+                  <p>Queries real search providers (Exa, Tavily) and returns clickable primary links.</p>
+                </div>
+              </li>
+              <li>
+                <span class="how-num">03</span>
+                <div>
+                  <strong>Gated verdict &amp; audit</strong>
+                  <p>Reports confidence, missing context, and keeps public checks read-only until reviewer approval.</p>
+                </div>
+              </li>
+            </ol>
+          </section>
+
+          <section class="panel rail-card">
+            <div class="section-row">
+              <h2>Session History</h2>
+              <button type="button" id="clear-history-btn" class="link-btn" hidden>Clear</button>
+            </div>
+            <div id="session-history" class="history-list">
+              <p class="muted-note">Verified claims from this browser session will appear here for quick recall.</p>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <!-- VIEW 2: REVIEWER DESK -->
+    <section id="view-reviewer" class="view" aria-labelledby="reviewer-heading" hidden>
+      <div class="page-intro">
+        <div>
+          <p class="eyebrow">Protected Editorial Controls</p>
+          <h1 id="reviewer-heading">Reviewer Desk</h1>
+          <p class="lead">Manage conflicting claims, inspect the verified Ground Truth database, and monitor live LLM diagnostics. Requires your server-side reviewer token.</p>
+        </div>
+      </div>
+
+      <!-- Auth Bar -->
+      <section class="panel reviewer-auth-panel">
+        <div class="auth-row">
+          <div class="auth-field">
+            <label for="reviewer-token" class="field-label">Reviewer Access Token</label>
+            <input id="reviewer-token" type="password" autocomplete="off" placeholder="Enter SENTINELS_ADMIN_TOKEN" />
+          </div>
+          <label class="toggle-control">
+            <input id="archive-claim" type="checkbox" form="claim-form" />
+            <span>Enable archival on next verification</span>
+          </label>
+          <button type="button" id="load-all-reviewer-btn" class="btn btn-primary">Load Workspace</button>
+        </div>
+      </section>
+
+      <!-- Diagnostics Strip -->
+      <div class="kpi-strip" id="diag-strip" aria-label="LLM diagnostics">
+        <div class="panel kpi-card">
+          <span class="kpi-label">LLM Success Rate</span>
+          <strong class="kpi-value" id="diag-success-rate">—</strong>
+        </div>
+        <div class="panel kpi-card">
+          <span class="kpi-label">Total Calls</span>
+          <strong class="kpi-value" id="diag-total-calls">—</strong>
+        </div>
+        <div class="panel kpi-card">
+          <span class="kpi-label">Retries / Fallbacks</span>
+          <strong class="kpi-value" id="diag-fallbacks">—</strong>
+        </div>
+        <div class="panel kpi-card">
+          <span class="kpi-label">Ground Truth Records</span>
+          <strong class="kpi-value" id="gt-count">0</strong>
+        </div>
+      </div>
+
+      <!-- Flagged Conflicts Queue -->
+      <section class="panel reviewer-section">
+        <div class="section-row">
+          <div>
+            <h2>Flagged Conflict Queue</h2>
+            <p class="muted-note">Claims contradicting existing verified records are held here for editorial resolution.</p>
+          </div>
+          <button type="button" class="btn btn-small btn-secondary" id="refresh-flagged-btn">Refresh Queue</button>
+        </div>
+        <div id="flagged-list" class="flagged-list">
+          <p class="muted-note">Enter your reviewer token and click Load Workspace to view pending conflicts.</p>
+        </div>
+      </section>
+
+      <!-- Verified Ground Truth Table -->
+      <section class="panel reviewer-section">
+        <div class="section-row">
+          <div>
+            <h2>Verified Ground Truth Archive</h2>
+            <p class="muted-note">Stored SQLite records used during contradiction checks.</p>
+          </div>
+          <div class="table-controls">
+            <input type="search" id="gt-search" placeholder="Filter records…" aria-label="Filter verified records" />
+            <button type="button" class="btn btn-small btn-secondary" id="refresh-gt-btn">Refresh</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Subject</th>
+                <th>Verified Claim</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="gt-table-body">
+              <tr><td colspan="4" class="table-empty">Authenticate with your reviewer token to load archived records.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </section>
   </main>
+
+  <footer class="footer">
+    <span>Sentinels of Truth</span>
+    <span class="meta-sep">•</span>
+    <span>Confidence values are model-estimated from retrieved sources. Always verify critical claims directly.</span>
+  </footer>
 
   <script src="/static/assets/sentinels.js"></script>
 </body>
