@@ -433,7 +433,7 @@
       const res = await fetch("/api/diagnostics", { headers: reviewerHeaders() });
       if (!res.ok) return;
       const d = await res.json();
-      $("diag-success-rate").textContent = d.success_rate ?? "—";
+      $("diag-success-rate").textContent = d.success_rate ?? "Unavailable";
       $("diag-total-calls").textContent = String(d.total_calls ?? 0);
       $("diag-fallbacks").textContent = `${d.retries_attempted ?? 0} / ${d.fallback_activations ?? 0}`;
     } catch {

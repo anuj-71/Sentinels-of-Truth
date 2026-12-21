@@ -14,12 +14,18 @@ _session_factory = None
 
 
 def get_database_url() -> str:
-    return os.environ.get("DATABASE_URL", DEFAULT_DATABASE_URL)
+    return normalize_database_url(os.environ.get("DATABASE_URL", DEFAULT_DATABASE_URL))
+
+
+def normalize_database_url(url: str) -> str:
+    if url.startswith(("postgres://", "postgresql://")):
+        return "postgresql+psycopg://" + url.split("://", 1)[1]
+    return url
 
 
 def get_engine(db_url: str | None = None):
     global _engine
-    url = db_url or get_database_url()
+    url = normalize_database_url(db_url) if db_url else get_database_url()
     if _engine is not None and (db_url is None or str(_engine.url) == url):
         return _engine
 
