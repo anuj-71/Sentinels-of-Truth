@@ -4,9 +4,11 @@ from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 from pathlib import Path
 from threading import Lock
+import os
 import time
 from dotenv import load_dotenv
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -55,11 +57,38 @@ async def limit_public_verify(request, call_next):
     return await call_next(request)
 
 
+_default_cors_origins = [
+    "https://sentinelproof-app.onrender.com",
+    "https://sentinelproof.onrender.com",
+    "http://127.0.0.1:8000",
+    "http://localhost:8000",
+    "http://127.0.0.1:4173",
+    "http://localhost:4173",
+]
+_env_cors_origins = [
+    origin.strip().rstrip("/")
+    for origin in os.getenv("CORS_ORIGINS", "").split(",")
+    if origin.strip()
+]
+_allowed_cors_origins = list(dict.fromkeys(_default_cors_origins + _env_cors_origins))
+
+# Register CORSMiddleware after custom HTTP middleware so preflight and 429 responses include CORS headers.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_allowed_cors_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "X-Reviewer-Token", "Authorization"],
+)
+
 app.include_router(router)
 
 frontend_path = Path(__file__).resolve().parent.parent / "frontend"
 if frontend_path.exists():
     app.mount("/static", StaticFiles(directory=str(frontend_path)), name="static")
+    assets_path = frontend_path / "assets"
+    if assets_path.exists():
+        app.mount("/assets", StaticFiles(directory=str(assets_path)), name="assets")
 
     @app.get("/")
     def read_root():

@@ -1,4 +1,7 @@
 (() => {
+  const API_BASE = (window.location.hostname.endsWith(".onrender.com") && window.location.hostname !== "sentinelproof.onrender.com")
+    ? "https://sentinelproof.onrender.com"
+    : "";
   const HISTORY_KEY = "sentinels_session_history_v1";
   const MAX_HISTORY = 8;
   const GAUGE_CIRCUMFERENCE = 2 * Math.PI * 42;
@@ -55,7 +58,7 @@
     }, 3000);
 
     try {
-      const res = await fetch("/api/health", { cache: "no-store", signal: AbortSignal.timeout(15000) });
+      const res = await fetch(`${API_BASE}/api/health`, { cache: "no-store", signal: AbortSignal.timeout(15000) });
       clearTimeout(slowTimer);
       if (res.ok) {
         setServiceState("online", "Service online");
@@ -386,7 +389,7 @@
     const t0 = performance.now();
 
     try {
-      const response = await fetch("/api/verify", {
+      const response = await fetch(`${API_BASE}/api/verify`, {
         method: "POST",
         headers: { ...reviewerHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify({ claim, archive: $("archive-claim").checked }),
@@ -430,7 +433,7 @@
   // Reviewer Desk Functions
   async function loadDiagnostics() {
     try {
-      const res = await fetch("/api/diagnostics", { headers: reviewerHeaders() });
+      const res = await fetch(`${API_BASE}/api/diagnostics`, { headers: reviewerHeaders() });
       if (!res.ok) return;
       const d = await res.json();
       $("diag-success-rate").textContent = d.success_rate ?? "Unavailable";
@@ -475,7 +478,7 @@
 
   async function loadGroundTruth() {
     try {
-      const res = await fetch("/api/ground-truth", { headers: reviewerHeaders() });
+      const res = await fetch(`${API_BASE}/api/ground-truth`, { headers: reviewerHeaders() });
       if (!res.ok) throw new Error(res.status === 401 ? "Invalid reviewer token." : "Reviewer access unavailable.");
       const records = await res.json();
       cachedGroundTruth = Array.isArray(records) ? records : [];
@@ -510,7 +513,7 @@
     const listEl = $("flagged-list");
     listEl.replaceChildren();
     try {
-      const res = await fetch("/api/flagged", { headers: reviewerHeaders() });
+      const res = await fetch(`${API_BASE}/api/flagged`, { headers: reviewerHeaders() });
       if (!res.ok) throw new Error(res.status === 401 ? "Invalid reviewer token." : "Reviewer access unavailable.");
       const items = await res.json();
       const pending = Array.isArray(items) ? items.filter((i) => i.status === "PENDING_REVIEW") : [];
@@ -583,7 +586,7 @@
   async function resolveConflict(flagId, action, notes, button) {
     button.disabled = true;
     try {
-      const res = await fetch(`/api/flagged/${flagId}/resolve`, {
+      const res = await fetch(`${API_BASE}/api/flagged/${flagId}/resolve`, {
         method: "POST",
         headers: { ...reviewerHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify({ action, notes }),
