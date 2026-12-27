@@ -1,6 +1,6 @@
 fastapi==0.141.1
 uvicorn==0.52.0
-langgraph==1.2.11
+langgraph==1.2.14
 SQLAlchemy==2.0.52
 pydantic==2.13.4
 python-dotenv==1.2.2
